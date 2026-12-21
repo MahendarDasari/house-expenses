@@ -363,5 +363,21 @@ create policy receipts_delete on storage.objects for delete to authenticated usi
   bucket_id = 'receipts' and public.can_write(((storage.foldername(name))[1])::uuid)
 );
 
+-- ---------------------------------------------------------------------------
+-- Grants. Newer Supabase projects no longer grant table access to the API roles
+-- automatically, so give signed-in users table access explicitly.
+-- Row-level security above still decides which rows each person can touch.
+-- ---------------------------------------------------------------------------
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.profiles, public.projects, public.project_members, public.categories,
+  public.contractors, public.expenses, public.attachments
+to authenticated;
+grant select on public.categories to anon; -- lets the keep-alive job ping the database (returns no rows)
+
+grant execute on function public.is_member(uuid) to authenticated;
+grant execute on function public.can_write(uuid) to authenticated;
+grant execute on function public.is_owner(uuid) to authenticated;
 grant execute on function public.create_project(text, numeric) to authenticated;
 grant execute on function public.claim_invites() to authenticated;
