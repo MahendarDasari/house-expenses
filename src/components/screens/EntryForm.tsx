@@ -19,6 +19,7 @@ import { useStore } from "../store";
 import { back, go } from "../router";
 import { useSpeech } from "../useSpeech";
 import { Button, Chip, cx, Field, Header, Icon, Input, Select, Textarea } from "../ui";
+import { translate, useI18n, type Lang } from "@/lib/i18n";
 
 interface FormState {
   date: string;
@@ -45,6 +46,8 @@ function lastDefaults(): Partial<Pick<FormState, "categoryId" | "paymentMode" | 
 
 export function EntryForm({ id, params }: { id?: string; params: URLSearchParams }) {
   const store = useStore();
+  const { t, lang } = useI18n();
+  const [voiceLang, setVoiceLang] = useState<Lang>(() => (typeof window !== "undefined" && (localStorage.getItem("voiceLang") as Lang)) || lang);
   const { project, categories, contractors, expenses, members, profiles, user, canWrite, isOwner, reload, toast } = store;
   const existing = id ? expenses.find((e) => e.id === id) : undefined;
   const readOnly = !canWrite || (existing && !isOwner && existing.created_by !== user.id);
@@ -128,7 +131,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
     if (!d.date) miss.add("date");
     if (!d.paymentMode) miss.add("paymentMode");
     setMissing(miss);
-  });
+  }, voiceLang === "te" ? "te-IN" : "en-IN");
 
   // Voice mode from the "Speak" button: try to start listening straight away.
   useEffect(() => {
@@ -159,7 +162,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
     if (!f.date) miss.add("date");
     if (miss.size) {
       setMissing(miss);
-      setError("Fill in the highlighted fields.");
+      setError(t("Fill in the highlighted fields."));
       return;
     }
     setBusy(true);
@@ -187,7 +190,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         }
       }
       await reload();
-      toast(photoFailed ? "Saved, but a photo didn't upload. Open the entry to try again." : existing ? "Entry updated" : `Saved ${formatINR(input.amount)}`);
+      toast(photoFailed ? t("Saved, but a photo didn't upload. Open the entry to try again.") : existing ? t("Entry updated") : t("Saved {amount}", { amount: formatINR(input.amount) }));
       if (addAnother) {
         go("/add", { n: String(Date.now()) });
       } else if (existing) {
@@ -202,12 +205,12 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
   }
 
   async function remove() {
-    if (!existing || !confirm("Delete this entry? The owner can restore it for 30 days.")) return;
+    if (!existing || !confirm(t("Delete this entry? The owner can restore it for 30 days."))) return;
     setBusy(true);
     try {
       await softDeleteExpense(existing.id);
       await reload();
-      toast("Entry deleted");
+      toast(t("Entry deleted"));
       back("/entries");
     } catch (e) {
       setError((e as Error).message);
@@ -219,19 +222,19 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
     if (!existing) return;
     await restoreExpense(existing.id);
     await reload();
-    toast("Entry restored");
+    toast(t("Entry restored"));
   }
 
   if (id && !existing) {
     return (
       <div>
-        <Header title="Entry" onBack={() => back("/entries")} />
-        <p className="text-ink-soft">This entry no longer exists.</p>
+        <Header title={t("Entry")} onBack={() => back("/entries")} />
+        <p className="text-ink-soft">{t("This entry no longer exists.")}</p>
       </div>
     );
   }
 
-  const title = existing ? (readOnly ? "Entry" : "Edit entry") : "Add entry";
+  const title = t(existing ? (readOnly ? "Entry" : "Edit entry") : "Add entry");
 
   return (
     <div>
@@ -239,10 +242,10 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
 
       {existing?.deleted_at && (
         <div className="mb-3 flex items-center justify-between rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
-          <span>This entry was deleted.</span>
+          <span>{t("This entry was deleted.")}</span>
           {isOwner && (
             <Button variant="secondary" onClick={restore}>
-              Restore
+              {t("Restore")}
             </Button>
           )}
         </div>
@@ -254,7 +257,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
             <button
               type="button"
               onClick={speech.listening ? speech.stop : speech.start}
-              aria-label={speech.listening ? "Stop listening" : "Speak the entry"}
+              aria-label={t(speech.listening ? "Stop listening" : "Speak the entry")}
               className={cx(
                 "flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white",
                 speech.listening ? "mic-live bg-red-500" : "bg-brand",
@@ -264,27 +267,44 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
             </button>
             <div className="min-w-0 text-sm">
               {speech.listening ? (
-                <p className="font-medium text-ink">{speech.interim || "Listening… speak now"}</p>
+                <p className="font-medium text-ink">{speech.interim || t("Listening… speak now")}</p>
               ) : heard ? (
                 <>
-                  <p className="text-ink-soft">Heard:</p>
+                  <p className="text-ink-soft">{t("Heard:")}</p>
                   <p className="font-medium text-ink">“{heard}”</p>
-                  {missing.size > 0 && <p className="mt-0.5 text-amber-700 dark:text-amber-400">Check the highlighted fields.</p>}
+                  {missing.size > 0 && <p className="mt-0.5 text-amber-700 dark:text-amber-400">{t("Check the highlighted fields.")}</p>}
                 </>
               ) : (
                 <>
-                  <p className="font-medium text-ink">Tap and say it</p>
-                  <p className="text-ink-soft">“Today paid mason Ramesh 5000 advance by UPI”</p>
+                  <p className="font-medium text-ink">{t("Tap and say it")}</p>
+                  <p className="text-ink-soft">{voiceLang === "te" ? translate("te", "“Today paid mason Ramesh 5000 advance by UPI”") : "“Today paid mason Ramesh 5000 advance by UPI”"}</p>
                 </>
               )}
             </div>
           </div>
-          {speech.error && <p className="mt-2 text-sm text-red-600">{speech.error}</p>}
+          <div className="mt-3 flex items-center gap-2 text-[13px] text-ink-soft">
+            <span>{t("Voice language")}:</span>
+            {(["te", "en"] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => {
+                  localStorage.setItem("voiceLang", l);
+                  setVoiceLang(l);
+                }}
+                aria-pressed={voiceLang === l}
+                className={cx("rounded-full border px-2.5 py-1 font-semibold", voiceLang === l ? "border-brand bg-brand text-white" : "border-line text-ink")}
+              >
+                {l === "te" ? "తెలుగు" : "English"}
+              </button>
+            ))}
+          </div>
+          {speech.error && <p className="mt-2 text-sm text-red-600">{t(speech.error)}</p>}
         </div>
       )}
 
       <fieldset disabled={readOnly || busy} className="space-y-4">
-        <Field label="Amount (₹)" invalid={missing.has("amount")}>
+        <Field label={t("Amount (₹)")} invalid={missing.has("amount")}>
           <Input
             ref={amountRef}
             type="number"
@@ -300,22 +320,22 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         </Field>
         {overWarn?.exceeds && (
           <p className="-mt-2 rounded-lg bg-amber-50 p-2 text-[13px] text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-            This takes {contractor!.name} to {formatINR(overWarn.newPaid)}, above the agreed {formatINR(overWarn.agreed)}. You can still save it.
+            {t("This takes {name} to {paid}, above the agreed {agreed}. You can still save it.", { name: contractor!.name, paid: formatINR(overWarn.newPaid), agreed: formatINR(overWarn.agreed) })}
           </p>
         )}
 
-        <Field label="Date" invalid={missing.has("date")}>
+        <Field label={t("Date")} invalid={missing.has("date")}>
           <div className="flex gap-2">
             <Input type="date" value={f.date} max="2100-12-31" invalid={missing.has("date")} onChange={(e) => set("date", e.target.value)} />
             <Button type="button" variant="secondary" onClick={() => set("date", toIsoDate(new Date()))}>
-              Today
+              {t("Today")}
             </Button>
           </div>
         </Field>
 
         <div>
           <span className={cx("mb-1.5 block text-[13px] font-medium", missing.has("categoryId") ? "text-amber-700 dark:text-amber-400" : "text-ink-soft")}>
-            Category
+            {t("Category")}
           </span>
           <div className="flex flex-wrap gap-2">
             {visibleCats.map((c) => (
@@ -328,14 +348,14 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
                   if (contractor && contractor.category_id !== c.id) set("contractorId", "");
                 }}
               >
-                {c.name}
+                {t(c.name)}
               </Chip>
             ))}
           </div>
         </div>
 
         {(catContractors.length > 0 || f.contractorId) && (
-          <Field label="Contractor (optional)" hint={contractor ? undefined : "Pick one to count this payment against their agreed amount."}>
+          <Field label={t("Contractor (optional)")} hint={contractor ? undefined : t("Pick one to count this payment against their agreed amount.")}>
             <Select
               value={f.contractorId}
               onChange={(e) => {
@@ -346,7 +366,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
                 if (!c && f.entryType !== "expense") set("entryType", "expense");
               }}
             >
-              <option value="">None (general expense)</option>
+              <option value="">{t("None (general expense)")}</option>
               {catContractors.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -357,13 +377,13 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         )}
 
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">Type</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t("Type")}</span>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(ENTRY_TYPE_LABEL) as EntryType[])
-              .filter((t) => (f.contractorId ? t !== "expense" : true))
-              .map((t) => (
-                <Chip key={t} active={f.entryType === t} onClick={() => set("entryType", t)}>
-                  {ENTRY_TYPE_LABEL[t]}
+              .filter((et) => (f.contractorId ? et !== "expense" : true))
+              .map((et) => (
+                <Chip key={et} active={f.entryType === et} onClick={() => set("entryType", et)}>
+                  {t(ENTRY_TYPE_LABEL[et])}
                 </Chip>
               ))}
           </div>
@@ -371,20 +391,20 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
 
         <div>
           <span className={cx("mb-1.5 block text-[13px] font-medium", missing.has("paymentMode") ? "text-amber-700 dark:text-amber-400" : "text-ink-soft")}>
-            Payment mode
+            {t("Payment mode")}
           </span>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(PAYMENT_MODE_LABEL) as PaymentMode[]).map((m) => (
               <Chip key={m} active={f.paymentMode === m} invalid={missing.has("paymentMode")} onClick={() => set("paymentMode", f.paymentMode === m ? "" : m)}>
-                {PAYMENT_MODE_LABEL[m]}
+                {t(PAYMENT_MODE_LABEL[m])}
               </Chip>
             ))}
           </div>
         </div>
 
         {!f.contractorId && (
-          <Field label="Paid to (shop or person)">
-            <Input list="paid-to-list" value={f.paidTo} onChange={(e) => set("paidTo", e.target.value)} placeholder="e.g. Lakshmi Cement Traders" autoComplete="off" />
+          <Field label={t("Paid to (shop or person)")}>
+            <Input list="paid-to-list" value={f.paidTo} onChange={(e) => set("paidTo", e.target.value)} placeholder={t("e.g. Lakshmi Cement Traders")} autoComplete="off" />
             <datalist id="paid-to-list">
               {paidToOptions.map((p) => (
                 <option key={p} value={p} />
@@ -394,30 +414,30 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         )}
 
         {people.length > 1 && (
-          <Field label="Money given by">
+          <Field label={t("Money given by")}>
             <Select value={f.paidBy} onChange={(e) => set("paidBy", e.target.value)}>
               {people.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.id === user.id ? `${p.name} (you)` : p.name}
+                  {p.id === user.id ? t("{name} (you)", { name: p.name }) : p.name}
                 </option>
               ))}
             </Select>
           </Field>
         )}
 
-        <Field label="Note">
-          <Textarea rows={2} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder="Anything to remember" />
+        <Field label={t("Note")}>
+          <Textarea rows={2} value={f.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Anything to remember")} />
         </Field>
 
         <div>
-          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">Bill / receipt photos</span>
+          <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t("Bill / receipt photos")}</span>
           <AttachmentList attachments={attachments} canDelete={!readOnly} onDeleted={(a) => setAttachments((x) => x.filter((y) => y.id !== a.id))} />
           {files.length > 0 && (
             <ul className="mb-2 space-y-1 text-sm">
               {files.map((file, i) => (
                 <li key={i} className="flex items-center justify-between rounded-lg bg-muted px-3 py-2">
                   <span className="truncate">{file.name}</span>
-                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label="Remove photo">
+                  <button type="button" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} aria-label={t("Remove photo")}>
                     <Icon name="x" className="h-4 w-4" />
                   </button>
                 </li>
@@ -427,11 +447,11 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
           {!readOnly && (
             <div className="flex gap-2">
               <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold hover:bg-muted">
-                <Icon name="camera" /> Camera
+                <Icon name="camera" /> {t("Camera")}
                 <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => setFiles((x) => [...x, ...Array.from(e.target.files ?? [])])} />
               </label>
               <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-4 text-[15px] font-semibold hover:bg-muted">
-                <Icon name="clip" /> Gallery / PDF
+                <Icon name="clip" /> {t("Gallery / PDF")}
                 <input type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={(e) => setFiles((x) => [...x, ...Array.from(e.target.files ?? [])])} />
               </label>
             </div>
@@ -441,8 +461,8 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
 
       {existing && (
         <p className="mt-4 text-xs text-ink-faint">
-          Added by {store.nameOf(existing.created_by)} on {new Date(existing.created_at).toLocaleString("en-IN")}
-          {existing.updated_by && ` · edited by ${store.nameOf(existing.updated_by)} on ${new Date(existing.updated_at).toLocaleString("en-IN")}`}
+          {t("Added by {name} on {when}", { name: t(store.nameOf(existing.created_by)), when: new Date(existing.created_at).toLocaleString("en-IN") })}
+          {existing.updated_by && t(" · edited by {name} on {when}", { name: t(store.nameOf(existing.updated_by)), when: new Date(existing.updated_at).toLocaleString("en-IN") })}
         </p>
       )}
 
@@ -452,17 +472,17 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         <div className="sticky bottom-0 -mx-4 mt-6 space-y-2 border-t border-line bg-page/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur">
           <div className="flex gap-2">
             <Button className="flex-1 min-h-12 text-base" disabled={busy} onClick={() => submit(false)}>
-              {busy ? "Saving…" : "Save"}
+              {busy ? t("Saving…") : t("Save")}
             </Button>
             {!existing && (
               <Button variant="secondary" className="min-h-12" disabled={busy} onClick={() => submit(true)}>
-                Save + add another
+                {t("Save + add another")}
               </Button>
             )}
           </div>
           {existing && !existing.deleted_at && (
             <Button variant="danger" className="w-full" disabled={busy} onClick={remove}>
-              <Icon name="trash" className="h-4 w-4" /> Delete entry
+              <Icon name="trash" className="h-4 w-4" /> {t("Delete entry")}
             </Button>
           )}
         </div>
@@ -472,6 +492,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
 }
 
 function AttachmentList({ attachments, canDelete, onDeleted }: { attachments: Attachment[]; canDelete: boolean; onDeleted: (a: Attachment) => void }) {
+  const { t } = useI18n();
   const [urls, setUrls] = useState<Record<string, string>>({});
   useEffect(() => {
     let cancelled = false;
@@ -507,9 +528,9 @@ function AttachmentList({ attachments, canDelete, onDeleted }: { attachments: At
           {canDelete && (
             <button
               type="button"
-              aria-label="Delete photo"
+              aria-label={t("Delete photo")}
               onClick={async () => {
-                if (!confirm("Delete this photo?")) return;
+                if (!confirm(t("Delete this photo?"))) return;
                 await deleteAttachment(a);
                 onDeleted(a);
               }}

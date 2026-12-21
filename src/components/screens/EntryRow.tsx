@@ -4,10 +4,12 @@ import type { Expense } from "@/lib/types";
 import { useStore } from "../store";
 import { go } from "../router";
 import { Badge, Icon, Money } from "../ui";
+import { useI18n } from "@/lib/i18n";
 
 export function EntryRow({ e, showDate, attachments = 0 }: { e: Expense; showDate?: boolean; attachments?: number }) {
   const { categories, contractors, nameOf } = useStore();
-  const cat = categories.find((c) => c.id === e.category_id)?.name ?? "—";
+  const { t, locale } = useI18n();
+  const cat = t(categories.find((c) => c.id === e.category_id)?.name ?? "—");
   const con = e.contractor_id ? contractors.find((c) => c.id === e.contractor_id)?.name : undefined;
   const who = con ?? e.paid_to ?? e.note ?? "";
   const payer = nameOf(e.paid_by_user_id);
@@ -19,12 +21,12 @@ export function EntryRow({ e, showDate, attachments = 0 }: { e: Expense; showDat
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate font-semibold">{cat}</span>
-          {e.entry_type === "advance" && <Badge tone="brand">Advance</Badge>}
-          {e.entry_type === "final" && <Badge tone="green">Final</Badge>}
+          {e.entry_type === "advance" && <Badge tone="brand">{t("Advance")}</Badge>}
+          {e.entry_type === "final" && <Badge tone="green">{t("Final")}</Badge>}
           {attachments > 0 && <Icon name="clip" className="h-3.5 w-3.5 shrink-0 text-ink-soft" />}
         </div>
         <p className="truncate text-[13px] text-ink-soft">
-          {[showDate ? formatDate(e.expense_date) : null, who, payer ? `by ${payer}` : null].filter(Boolean).join(" · ")}
+          {[showDate ? formatDate(e.expense_date, locale) : null, who, payer ? t("by {name}", { name: t(payer) }) : null].filter(Boolean).join(" · ")}
         </p>
       </div>
       <Money value={e.amount} className="shrink-0 text-[17px] font-bold" />

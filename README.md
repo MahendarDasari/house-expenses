@@ -46,6 +46,8 @@ Run each workflow once by hand from the **Actions** tab to check it's green.
 
 Voice examples: "Today paid mason Ramesh five thousand advance by UPI", "Yesterday bought 50 bags cement for 21,500 from Lakshmi Traders by cash", "On 5th December final payment to Suresh 1.2 lakh by NEFT". The form is filled for you to check; nothing saves until you tap Save. Voice works in Chrome on Android and Safari on iPhone.
 
+**Telugu.** Settings → Language switches every screen between English and తెలుగు. On the add screen, *Voice language* picks Telugu or English speech. Telugu examples: "ఈరోజు మేస్త్రి రమేష్‌కి ఐదు వేలు అడ్వాన్స్ యూపీఐ లో ఇచ్చాను", "నిన్న లక్ష్మీ ట్రేడర్స్ దగ్గర సిమెంట్ ఇరవై వేలు నగదు", "15వ తేదీ సురేష్ కి ఫైనల్ పేమెంట్ ముప్పై వేలు ఫోన్ పే". Mixed Telugu and English works too. Names typed in English (Ramesh) match names spoken in Telugu (రమేష్). The Telugu keyword list lives in `src/lib/telugu.ts`.
+
 ## Who can do what
 | | Owner | Member | Viewer |
 |---|---|---|---|

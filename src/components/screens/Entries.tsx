@@ -8,6 +8,7 @@ import { ENTRY_TYPE_LABEL, PAYMENT_MODE_LABEL, type EntryType, type PaymentMode 
 import { useStore } from "../store";
 import { Button, cx, Empty, Field, Header, Icon, Input, Money, Select } from "../ui";
 import { EntryRow } from "./EntryRow";
+import { useI18n } from "@/lib/i18n";
 
 interface Filters {
   from: string;
@@ -22,6 +23,7 @@ interface Filters {
 
 export function Entries({ params }: { params: URLSearchParams }) {
   const { project, expenses, categories, contractors, profiles, members, user } = useStore();
+  const { t, locale } = useI18n();
 
   const initial = useMemo<Filters>(() => {
     const f: Filters = { from: "", to: "", category: params.get("category") ?? "", contractor: params.get("contractor") ?? "", type: "", mode: "", paidBy: "", q: "" };
@@ -83,13 +85,13 @@ export function Entries({ params }: { params: URLSearchParams }) {
   return (
     <div>
       <Header
-        title="Entries"
+        title={t("Entries")}
         action={
           <div className="flex gap-1">
-            <Button variant="ghost" className="px-2" onClick={() => exportAs("xlsx")} aria-label="Export to Excel">
+            <Button variant="ghost" className="px-2" onClick={() => exportAs("xlsx")} aria-label={t("Export to Excel")}>
               <Icon name="download" /> <span className="text-sm">Excel</span>
             </Button>
-            <Button variant="ghost" className="px-2" onClick={() => exportAs("csv")} aria-label="Export to CSV">
+            <Button variant="ghost" className="px-2" onClick={() => exportAs("csv")} aria-label={t("Export to CSV")}>
               <span className="text-sm">CSV</span>
             </Button>
           </div>
@@ -99,7 +101,7 @@ export function Entries({ params }: { params: URLSearchParams }) {
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-          <Input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="Search note, shop, contractor" className="pl-9" />
+          <Input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder={t("Search note, shop, contractor")} className="pl-9" />
         </div>
         <Button variant={activeCount ? "primary" : "secondary"} onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters}>
           <Icon name="filter" className="h-4 w-4" />
@@ -109,25 +111,25 @@ export function Entries({ params }: { params: URLSearchParams }) {
 
       {showFilters && (
         <div className="mt-3 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface p-3">
-          <Field label="From">
+          <Field label={t("From")}>
             <Input type="date" value={f.from} onChange={(e) => set("from", e.target.value)} />
           </Field>
-          <Field label="To">
+          <Field label={t("To")}>
             <Input type="date" value={f.to} onChange={(e) => set("to", e.target.value)} />
           </Field>
-          <Field label="Category">
+          <Field label={t("Category")}>
             <Select value={f.category} onChange={(e) => set("category", e.target.value)}>
-              <option value="">All</option>
+              <option value="">{t("All")}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {t(c.name)}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Contractor">
+          <Field label={t("Contractor")}>
             <Select value={f.contractor} onChange={(e) => set("contractor", e.target.value)}>
-              <option value="">All</option>
+              <option value="">{t("All")}</option>
               {contractors.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -135,33 +137,33 @@ export function Entries({ params }: { params: URLSearchParams }) {
               ))}
             </Select>
           </Field>
-          <Field label="Type">
+          <Field label={t("Type")}>
             <Select value={f.type} onChange={(e) => set("type", e.target.value as EntryType | "")}>
-              <option value="">All</option>
-              {(Object.keys(ENTRY_TYPE_LABEL) as EntryType[]).map((t) => (
-                <option key={t} value={t}>
-                  {ENTRY_TYPE_LABEL[t]}
+              <option value="">{t("All")}</option>
+              {(Object.keys(ENTRY_TYPE_LABEL) as EntryType[]).map((et) => (
+                <option key={et} value={et}>
+                  {t(ENTRY_TYPE_LABEL[et])}
                 </option>
               ))}
             </Select>
           </Field>
-          <Field label="Payment mode">
+          <Field label={t("Payment mode")}>
             <Select value={f.mode} onChange={(e) => set("mode", e.target.value as PaymentMode | "")}>
-              <option value="">All</option>
+              <option value="">{t("All")}</option>
               {(Object.keys(PAYMENT_MODE_LABEL) as PaymentMode[]).map((m) => (
                 <option key={m} value={m}>
-                  {PAYMENT_MODE_LABEL[m]}
+                  {t(PAYMENT_MODE_LABEL[m])}
                 </option>
               ))}
             </Select>
           </Field>
           {people.length > 1 && (
-            <Field label="Money given by">
+            <Field label={t("Money given by")}>
               <Select value={f.paidBy} onChange={(e) => set("paidBy", e.target.value)}>
-                <option value="">Anyone</option>
+                <option value="">{t("Anyone")}</option>
                 {people.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.id === user.id ? "You" : p.name}
+                    {p.id === user.id ? t("You") : p.name}
                   </option>
                 ))}
               </Select>
@@ -169,7 +171,7 @@ export function Entries({ params }: { params: URLSearchParams }) {
           )}
           <div className="col-span-2 flex justify-end">
             <Button variant="ghost" onClick={() => setF({ from: "", to: "", category: "", contractor: "", type: "", mode: "", paidBy: "", q: f.q })}>
-              Clear filters
+              {t("Clear filters")}
             </Button>
           </div>
         </div>
@@ -177,18 +179,18 @@ export function Entries({ params }: { params: URLSearchParams }) {
 
       <div className={cx("mt-3 flex items-baseline justify-between rounded-2xl bg-ink px-4 py-3 text-page")}>
         <span className="text-sm opacity-80">
-          {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
-          {activeCount || f.q ? " (filtered)" : ""}
+          {filtered.length === 1 ? t("1 entry") : t("{n} entries", { n: filtered.length })}
+          {activeCount || f.q ? t(" (filtered)") : ""}
         </span>
         <Money value={total} className="text-xl font-bold" />
       </div>
 
       <div className="mt-3 space-y-4">
-        {groups.length === 0 && <Empty title="Nothing here">No entries match. Try clearing the filters.</Empty>}
+        {groups.length === 0 && <Empty title={t("Nothing here")}>{t("No entries match. Try clearing the filters.")}</Empty>}
         {groups.map(([date, rows]) => (
           <section key={date}>
             <div className="mb-1 flex justify-between px-1 text-[13px] font-semibold text-ink-soft">
-              <span>{formatDateLong(date)}</span>
+              <span>{formatDateLong(date, locale)}</span>
               <Money value={sum(rows)} />
             </div>
             <div className="overflow-hidden rounded-2xl border border-line bg-surface">

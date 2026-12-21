@@ -4,6 +4,7 @@
 // can highlight it. Runs entirely in the browser; no paid speech service.
 
 import type { EntryType, PaymentMode } from "./types";
+import { hasTelugu, normaliseTelugu, soundsLike, teluguPaidTo, transliterate } from "./telugu";
 
 export interface NamedItem {
   id: string;
@@ -122,7 +123,8 @@ export function parseDate(text: string, today: Date): { date?: string; rest: str
   }
 
   // 15/12, 15-12-2026, 15.12.26 (Indian day-first order)
-  const num = t.match(/\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/);
+  // "2.5" is an amount ("2.5 lakh"), so dotted dates need a year: 15.12.26
+  const num = t.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/) ?? t.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{2,4})\b/);
   if (num) {
     const d = Number(num[1]);
     const m = Number(num[2]);
@@ -131,6 +133,22 @@ export function parseDate(text: string, today: Date): { date?: string; rest: str
     const dt = y ? validDate(y, m, d) : pastOrThisYear(m, d, today);
     if (dt) {
       take(new RegExp(num[0].replace(/[.]/g, "\\.")));
+      return { date: toIsoDate(dt), rest: t };
+    }
+  }
+
+  // "5 date" / "date 5" (Telugu "5వ తేదీ"), with or without a month after it
+  const dn = t.match(/\b(\d{1,2})\s+date\b(?:\s+(?:of\s+)?([a-z]+))?/);
+  if (dn) {
+    const day = Number(dn[1]);
+    const month = dn[2] && MONTHS[dn[2]] ? MONTHS[dn[2]] : undefined;
+    const dt = month ? pastOrThisYear(month, day, today) : (() => {
+      let d = validDate(today.getFullYear(), today.getMonth() + 1, day);
+      if (d && d > today) d = validDate(today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear(), today.getMonth() === 0 ? 12 : today.getMonth(), day);
+      return d;
+    })();
+    if (dt) {
+      take(new RegExp(dn[0]));
       return { date: toIsoDate(dt), rest: t };
     }
   }
@@ -193,7 +211,8 @@ export function parseAmount(text: string): { amount?: number; rest: string } {
         current += UNITS[w];
         sawNumber = true;
         used = true;
-      } else if (w in MULTIPLIERS && used) {
+      } else if (w in MULTIPLIERS && (used || (w !== "k" && j === i))) {
+        used = true;
         const mult = MULTIPLIERS[w];
         if (mult === 100) {
           current = (current || 1) * 100;
@@ -253,7 +272,7 @@ export function matchContractor(text: string, contractors: ContractorItem[]): Co
   const t = normalise(text);
   let best: { c: ContractorItem; score: number } | undefined;
   for (const c of contractors) {
-    const name = normalise(c.name);
+    const name = normalise(hasTelugu(c.name) ? transliterate(c.name) : c.name);
     if (!name) continue;
     let score = 0;
     if (containsWord(t, name)) score = 100 + name.length;
@@ -262,12 +281,23 @@ export function matchContractor(text: string, contractors: ContractorItem[]): Co
       const hits = parts.filter((p) => containsWord(t, p));
       if (hits.length) score = 10 * hits.length + hits.join("").length;
     }
+    if (score === 0) {
+      // Spoken in Telugu: "రమేష్" arrives as "ramesh"/"rameshu"; compare by sound.
+      const words = t.split(" ");
+      const parts = name.split(" ").filter((p) => p.length >= 3);
+      const hits = parts.filter((p) => words.some((w) => soundsLike(w, p)));
+      if (hits.length) score = 5 * hits.length;
+    }
     if (score > 0 && (!best || score > best.score)) best = { c, score };
   }
   return best?.c;
 }
 
-export function matchCategory(text: string, categories: NamedItem[]): NamedItem | undefined {
+export function matchCategory(text: string, categories: NamedItem[], original?: string): NamedItem | undefined {
+  if (original) {
+    const hit = categories.find((c) => hasTelugu(c.name) && original.includes(c.name));
+    if (hit) return hit;
+  }
   const t = normalise(text);
   // 1. exact category name present (longest wins, so "sand and bricks" beats "sand")
   const byName = [...categories]
@@ -314,7 +344,9 @@ export function parseVoice(
   opts: { categories: NamedItem[]; contractors: ContractorItem[]; today?: Date },
 ): VoiceDraft {
   const today = opts.today ?? new Date();
-  const lower = ` ${transcript.toLowerCase().replace(/[!?]/g, " ")} `;
+  const telugu = hasTelugu(transcript);
+  const english = telugu ? normaliseTelugu(transcript) : transcript;
+  const lower = ` ${english.toLowerCase().replace(/[!?]/g, " ")} `;
   const draft: VoiceDraft = { transcript: transcript.trim() };
 
   const { date, rest: afterDate } = parseDate(lower, today);
@@ -329,7 +361,7 @@ export function parseVoice(
     if (contractor.category_id) draft.categoryId = contractor.category_id;
   }
   if (!draft.categoryId) {
-    const cat = matchCategory(lower, opts.categories);
+    const cat = matchCategory(lower, opts.categories, telugu ? transcript : undefined);
     if (cat) draft.categoryId = cat.id;
   }
 
@@ -337,7 +369,7 @@ export function parseVoice(
   draft.paymentMode = parsePaymentMode(lower);
 
   if (!contractor) {
-    const paidTo = parsePaidTo(lower);
+    const paidTo = (telugu ? teluguPaidTo(transcript) : undefined) ?? parsePaidTo(lower);
     if (paidTo) draft.paidTo = paidTo;
   }
   return draft;

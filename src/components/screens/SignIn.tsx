@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button, Input } from "../ui";
+import { LanguageSwitch, useI18n } from "@/lib/i18n";
 
 // Google sign-in needs a Google OAuth client set up in Supabase first (README step 4).
 // Until then the button stays hidden, so nobody hits "provider is not enabled".
 const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "true";
 
 export function SignIn() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,18 +36,19 @@ export function SignIn() {
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6">
       <div className="mb-8 text-center">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand text-3xl text-white shadow">🏠</div>
-        <h1 className="text-2xl font-bold">House Expenses</h1>
-        <p className="mt-1 text-ink-soft">Every rupee spent on building the house, in one place.</p>
+        <h1 className="text-2xl font-bold">{t("House Expenses")}</h1>
+        <p className="mt-1 text-ink-soft">{t("Every rupee spent on building the house, in one place.")}</p>
+        <LanguageSwitch className="mt-4" />
       </div>
 
       {sent ? (
         <div className="rounded-2xl border border-line bg-surface p-5 text-center">
-          <p className="font-semibold">Check your email</p>
+          <p className="font-semibold">{t("Check your email")}</p>
           <p className="mt-1 text-sm text-ink-soft">
-            We sent a sign-in link to <b>{email}</b>. Open it on this phone to continue.
+            {t("We sent a sign-in link to {email}. Open it on this phone to continue.", { email })}
           </p>
           <Button variant="ghost" className="mt-3" onClick={() => setSent(false)}>
-            Use a different email
+            {t("Use a different email")}
           </Button>
         </div>
       ) : (
@@ -59,23 +62,23 @@ export function SignIn() {
               <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
               <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
             </svg>
-            Continue with Google
+            {t("Continue with Google")}
           </Button>
           <div className="flex items-center gap-3 text-xs text-ink-faint">
-            <div className="h-px flex-1 bg-line" /> or <div className="h-px flex-1 bg-line" />
+            <div className="h-px flex-1 bg-line" /> {t("or")} <div className="h-px flex-1 bg-line" />
           </div>
           </>
           )}
           <form onSubmit={emailLink} className="space-y-3">
             <Input type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Sending…" : "Email me a sign-in link"}
+              {busy ? t("Sending…") : t("Email me a sign-in link")}
             </Button>
           </form>
         </div>
       )}
       {error && <p className="mt-4 text-center text-sm text-red-600">{error}</p>}
-      <p className="mt-8 text-center text-xs text-ink-faint">Only people invited by the owner can see the house data.</p>
+      <p className="mt-8 text-center text-xs text-ink-faint">{t("Only people invited by the owner can see the house data.")}</p>
     </main>
   );
 }

@@ -7,9 +7,11 @@ import { useStore } from "../store";
 import { go } from "../router";
 import { Badge, Button, Card, Empty, Header, Icon, Money, ProgressBar } from "../ui";
 import { ContractorForm } from "./ContractorForm";
+import { useI18n } from "@/lib/i18n";
 
 export function Contractors() {
   const { contractors, expenses, categories, isOwner } = useStore();
+  const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
 
@@ -19,7 +21,7 @@ export function Contractors() {
   );
   const shown = balances.filter((b) => showInactive || b.contractor.is_active);
   const totalDue = balances.filter((b) => b.contractor.is_active).reduce((s, b) => s + Math.max(0, b.balance), 0);
-  const catName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? "";
+  const catName = (id: string | null) => t(categories.find((c) => c.id === id)?.name ?? "");
 
   function exportAs(kind: "csv" | "xlsx") {
     const name = `contractor-balances-${new Date().toISOString().slice(0, 10)}.${kind}`;
@@ -33,7 +35,7 @@ export function Contractors() {
   return (
     <div>
       <Header
-        title="Contractors"
+        title={t("Contractors")}
         action={
           balances.length > 0 && (
             <Button variant="ghost" className="px-2" onClick={() => exportAs("xlsx")}>
@@ -44,20 +46,20 @@ export function Contractors() {
       />
       {balances.length > 0 && (
         <div className="mb-3 flex items-baseline justify-between rounded-2xl bg-ink px-4 py-3 text-page">
-          <span className="text-sm opacity-80">Total balance due</span>
+          <span className="text-sm opacity-80">{t("Total balance due")}</span>
           <Money value={totalDue} className="text-xl font-bold" />
         </div>
       )}
 
       {isOwner && (
         <Button className="mb-3 w-full" onClick={() => setAdding(true)}>
-          <Icon name="plus" /> Add contractor
+          <Icon name="plus" /> {t("Add contractor")}
         </Button>
       )}
 
       {balances.length === 0 ? (
-        <Empty title="No contractors yet">
-          {isOwner ? "Add your mason, plumber, carpenter or electrician with the agreed amount for the work." : "The owner hasn't added any contractors yet."}
+        <Empty title={t("No contractors yet")}>
+          {isOwner ? t("Add your mason, plumber, carpenter or electrician with the agreed amount for the work.") : t("The owner hasn't added any contractors yet.")}
         </Empty>
       ) : (
         <div className="space-y-2">
@@ -68,16 +70,16 @@ export function Contractors() {
                   <p className="truncate text-[17px] font-semibold">{b.contractor.name}</p>
                   <p className="text-[13px] text-ink-soft">
                     {catName(b.contractor.category_id)}
-                    {!b.contractor.is_active && " · finished"}
+                    {!b.contractor.is_active && t(" · finished")}
                   </p>
                 </div>
                 <div className="text-right">
                   {b.overPaid ? (
-                    <Badge tone="red">Over by {formatINR(-b.balance)}</Badge>
+                    <Badge tone="red">{t("Over by {amount}", { amount: formatINR(-b.balance) })}</Badge>
                   ) : (
                     <>
                       <Money value={b.balance} className="text-lg font-bold" />
-                      <p className="text-[11px] text-ink-soft">balance due</p>
+                      <p className="text-[11px] text-ink-soft">{t("balance due")}</p>
                     </>
                   )}
                 </div>
@@ -86,8 +88,8 @@ export function Contractors() {
                 <div className="mt-3">
                   <ProgressBar ratio={b.paid / b.agreed} level={b.overPaid ? "over" : b.paid / b.agreed > 0.9 ? "warn" : "ok"} />
                   <div className="mt-1 flex justify-between text-[12px] text-ink-soft">
-                    <span>Paid {formatINR(b.paid)}</span>
-                    <span>Agreed {formatINR(b.agreed)}</span>
+                    <span>{t("Paid {amount}", { amount: formatINR(b.paid) })}</span>
+                    <span>{t("Agreed {amount}", { amount: formatINR(b.agreed) })}</span>
                   </div>
                 </div>
               )}
@@ -95,7 +97,7 @@ export function Contractors() {
           ))}
           {balances.some((b) => !b.contractor.is_active) && (
             <Button variant="ghost" className="w-full" onClick={() => setShowInactive((s) => !s)}>
-              {showInactive ? "Hide finished contractors" : "Show finished contractors"}
+              {t(showInactive ? "Hide finished contractors" : "Show finished contractors")}
             </Button>
           )}
         </div>

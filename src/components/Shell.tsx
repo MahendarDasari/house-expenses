@@ -8,10 +8,12 @@ import { EntryForm } from "./screens/EntryForm";
 import { Contractors } from "./screens/Contractors";
 import { ContractorDetail } from "./screens/ContractorDetail";
 import { Settings } from "./screens/Settings";
+import { useI18n } from "@/lib/i18n";
 
 export function Shell() {
   const route = useRoute();
   const { canWrite } = useStore();
+  const { t } = useI18n();
   const p = route.path;
 
   let screen;
@@ -32,14 +34,14 @@ export function Shell() {
       {!hideNav && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           <div className="mx-auto grid max-w-3xl grid-cols-5 items-end">
-            <NavItem icon="home" label="Home" active={tab === "home"} onClick={() => go("/")} />
-            <NavItem icon="list" label="Entries" active={tab === "entries"} onClick={() => go("/entries")} />
+            <NavItem icon="home" label={t("Home")} active={tab === "home"} onClick={() => go("/")} />
+            <NavItem icon="list" label={t("Entries")} active={tab === "entries"} onClick={() => go("/entries")} />
             <div className="flex justify-center">
               {canWrite && (
                 <div className="-mt-6 flex flex-col items-center">
                   <button
                     onClick={() => go("/add")}
-                    aria-label="Add entry"
+                    aria-label={t("Add entry")}
                     className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-lg ring-4 ring-page active:scale-95"
                   >
                     <Icon name="plus" className="h-7 w-7" />
@@ -47,15 +49,15 @@ export function Shell() {
                   <button
                     onClick={() => go("/add", { voice: "1" })}
                     className="mb-1 mt-0.5 flex items-center gap-0.5 text-[11px] font-medium text-brand"
-                    aria-label="Add by voice"
+                    aria-label={t("Add by voice")}
                   >
-                    <Icon name="mic" className="h-3.5 w-3.5" /> Speak
+                    <Icon name="mic" className="h-3.5 w-3.5" /> {t("Speak")}
                   </button>
                 </div>
               )}
             </div>
-            <NavItem icon="users" label="Contractors" active={tab === "contractors"} onClick={() => go("/contractors")} />
-            <NavItem icon="settings" label="Settings" active={tab === "settings"} onClick={() => go("/settings")} />
+            <NavItem icon="users" label={t("Contractors")} active={tab === "contractors"} onClick={() => go("/contractors")} />
+            <NavItem icon="settings" label={t("Settings")} active={tab === "settings"} onClick={() => go("/settings")} />
           </div>
         </nav>
       )}

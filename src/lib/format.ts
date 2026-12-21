@@ -18,14 +18,14 @@ export function formatINRShort(value: number): string {
   return `${sign}₹${trim(n)}`;
 }
 
-export function formatDate(iso: string): string {
+export function formatDate(iso: string, locale = "en-IN"): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function formatDateLong(iso: string): string {
+export function formatDateLong(iso: string, locale = "en-IN"): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+  return new Date(y, m - 1, d).toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",

@@ -43,6 +43,10 @@ export function useSpeech(onFinal: (text: string) => void, lang = "en-IN") {
   }, [onFinal]);
 
   useEffect(() => {
+    rec.current?.abort();
+  }, [lang]);
+
+  useEffect(() => {
     // Feature detection must happen after mount (no window during the static build).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(Boolean(getCtor()));
@@ -75,7 +79,7 @@ export function useSpeech(onFinal: (text: string) => void, lang = "en-IN") {
           ? "Microphone permission was denied. Allow it in the browser settings, or use the keyboard's mic."
           : e.error === "no-speech"
             ? "Didn't hear anything. Tap the mic and try again."
-            : `Voice input stopped (${e.error}).`,
+            : "Voice input stopped.",
       );
     };
     r.onend = () => {

@@ -9,6 +9,7 @@ import { Shell } from "./Shell";
 import { SignIn } from "./screens/SignIn";
 import { Onboard } from "./screens/Onboard";
 import { Button, Spinner } from "./ui";
+import { useI18n } from "@/lib/i18n";
 
 type State =
   | { kind: "loading" }
@@ -20,6 +21,7 @@ type State =
 export function AppRoot() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const { t } = useI18n();
 
   const toast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -79,7 +81,7 @@ export function AppRoot() {
   let body;
   switch (state.kind) {
     case "loading":
-      body = <Spinner />;
+      body = <Spinner label={t("Loading…")} />;
       break;
     case "signedOut":
       body = <SignIn />;
@@ -90,10 +92,10 @@ export function AppRoot() {
     case "error":
       body = (
         <main className="mx-auto max-w-md p-6 text-center">
-          <p className="font-semibold">Something went wrong</p>
+          <p className="font-semibold">{t("Something went wrong")}</p>
           <p className="mt-1 text-sm text-ink-soft">{state.message}</p>
           <Button className="mt-4" onClick={() => location.reload()}>
-            Try again
+            {t("Try again")}
           </Button>
         </main>
       );
