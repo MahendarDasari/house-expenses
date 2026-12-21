@@ -3,6 +3,10 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button, Input } from "../ui";
 
+// Google sign-in needs a Google OAuth client set up in Supabase first (README step 4).
+// Until then the button stays hidden, so nobody hits "provider is not enabled".
+const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN === "true";
+
 export function SignIn() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
@@ -46,6 +50,8 @@ export function SignIn() {
         </div>
       ) : (
         <div className="space-y-4">
+          {googleEnabled && (
+          <>
           <Button variant="secondary" className="w-full" onClick={google}>
             <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
               <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -58,6 +64,8 @@ export function SignIn() {
           <div className="flex items-center gap-3 text-xs text-ink-faint">
             <div className="h-px flex-1 bg-line" /> or <div className="h-px flex-1 bg-line" />
           </div>
+          </>
+          )}
           <form onSubmit={emailLink} className="space-y-3">
             <Input type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
             <Button type="submit" className="w-full" disabled={busy}>

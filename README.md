@@ -29,6 +29,7 @@ Email sign-in links now work. (Supabase's built-in email allows a few sign-in em
 ### 4. Optional: "Continue with Google"
 1. In https://console.cloud.google.com create an OAuth client (type *Web application*). Authorised redirect URI: `https://xxxx.supabase.co/auth/v1/callback`.
 2. In Supabase **Authentication → Sign In / Providers → Google**, enable it and paste the client ID and secret.
+3. In Vercel add the environment variable `NEXT_PUBLIC_GOOGLE_SIGNIN` = `true` and redeploy. The Google button only appears after this.
 
 ### 5. Keep it awake and backed up (GitHub Actions, free)
 In the GitHub repo **Settings → Secrets and variables → Actions**, add:
