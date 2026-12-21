@@ -9,7 +9,7 @@ import { EntryRow } from "./EntryRow";
 import { useI18n } from "@/lib/i18n";
 
 export function Home() {
-  const { project, expenses, categories, contractors, canWrite } = useStore();
+  const { project, expenses, categories, contractors, canWrite, projects, switchProject } = useStore();
   const { t, locale } = useI18n();
   const today = new Date();
 
@@ -33,9 +33,27 @@ export function Home() {
   return (
     <div className="pt-4">
       <div className="mb-4 flex items-center justify-between">
-        <div>
+        <div className="min-w-0">
           <p className="text-[13px] text-ink-soft">{t("House")}</p>
-          <h1 className="text-xl font-bold">{project.name}</h1>
+          {projects.length > 1 ? (
+            <label className="relative inline-flex max-w-full items-center">
+              <select
+                aria-label={t("Switch house")}
+                value={project.id}
+                onChange={(e) => switchProject(e.target.value)}
+                className="max-w-full appearance-none truncate rounded-lg bg-transparent py-0.5 pr-7 text-xl font-bold text-ink outline-none focus:ring-2 focus:ring-brand/30"
+              >
+                {projects.map((p) => (
+                  <option key={p.project.id} value={p.project.id}>
+                    {p.project.id === project.id ? project.name : p.project.name}
+                  </option>
+                ))}
+              </select>
+              <Icon name="down" className="pointer-events-none absolute right-1 h-5 w-5 text-ink-soft" />
+            </label>
+          ) : (
+            <h1 className="truncate text-xl font-bold">{project.name}</h1>
+          )}
         </div>
         {canWrite && (
           <button

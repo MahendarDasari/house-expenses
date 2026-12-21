@@ -3,11 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { isConfigured, supabase } from "@/lib/supabase";
 import { loadMyProjects, loadProjectData, type ProjectData } from "@/lib/data";
-import type { Role } from "@/lib/types";
+import type { Project, Role } from "@/lib/types";
 import { StoreProvider } from "./store";
 import { Shell } from "./Shell";
 import { SignIn } from "./screens/SignIn";
 import { Onboard } from "./screens/Onboard";
+import { ResetPassword } from "./screens/ResetPassword";
 import { Button, Spinner } from "./ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -15,7 +16,8 @@ type State =
   | { kind: "loading" }
   | { kind: "signedOut" }
   | { kind: "noProject"; session: Session }
-  | { kind: "ready"; session: Session; role: Role; data: ProjectData }
+  | { kind: "ready"; session: Session; role: Role; data: ProjectData; projects: { project: Project; role: Role }[] }
+  | { kind: "resetPassword"; session: Session | null }
   | { kind: "error"; message: string };
 
 export function AppRoot() {
@@ -42,7 +44,8 @@ export function AppRoot() {
       const saved = localStorage.getItem("projectId");
       const pick = projects.find((p) => p.project.id === saved) ?? projects[0];
       const data = await loadProjectData(pick.project.id);
-      setState({ kind: "ready", session, role: pick.role, data });
+      localStorage.setItem("projectId", pick.project.id);
+      setState({ kind: "ready", session, role: pick.role, data, projects });
     } catch (e) {
       setState({ kind: "error", message: (e as Error).message });
     }
@@ -57,6 +60,11 @@ export function AppRoot() {
       void loadFor(data.session);
     });
     const { data: sub } = db.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") {
+        current = session?.user.id;
+        setState({ kind: "resetPassword", session });
+        return;
+      }
       // Only reload on a real change of user, not on token refreshes.
       if (session?.user.id !== current) {
         current = session?.user.id;
@@ -83,6 +91,9 @@ export function AppRoot() {
     case "loading":
       body = <Spinner label={t("Loading…")} />;
       break;
+    case "resetPassword":
+      body = <ResetPassword onDone={() => loadFor(state.session)} />;
+      break;
     case "signedOut":
       body = <SignIn />;
       break;
@@ -102,7 +113,19 @@ export function AppRoot() {
       break;
     case "ready":
       body = (
-        <StoreProvider key={state.data.project.id} user={state.session.user} role={state.role} initial={state.data} toast={toast}>
+        <StoreProvider
+          key={state.data.project.id}
+          user={state.session.user}
+          role={state.role}
+          initial={state.data}
+          projects={state.projects}
+          switchProject={(id) => {
+            localStorage.setItem("projectId", id);
+            window.location.hash = "/";
+            void loadFor(state.session);
+          }}
+          toast={toast}
+        >
           <Shell />
         </StoreProvider>
       );

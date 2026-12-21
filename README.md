@@ -40,9 +40,11 @@ In the GitHub repo **Settings → Secrets and variables → Actions**, add:
 Run each workflow once by hand from the **Actions** tab to check it's green.
 
 ## First use
-1. Open the app, sign in with your email (or Google) and create the house. You are the **owner**.
-2. **Settings → Family members → Invite** your cousin's email. They open the same link, sign in with that email, and see everything.
-3. Add contractors on the **Contractors** tab with their agreed amount. Record advances from a contractor's page, or tap **+ / Speak** anywhere.
+1. Open the app, tap **Create account**, enter your email and a password, and open the one-time confirmation email. After that you only sign in with email + password, and the phone stays signed in. Then create the house. You are the **owner**.
+2. **Settings → Family members → Invite** your cousin's email. They open the same link, tap **Create account** with that email, and see the house.
+3. **Install on the phone:** open the link in Chrome on Android, then Settings → **Install**, or Chrome menu ⋮ → *Install app*. On iPhone: Safari → Share → *Add to Home Screen*. No Play Store needed.
+4. **More than one building:** Settings → Houses → **Add another house**. Each house has its own budget, contractors, entries and members; switch with the house name at the top of Home.
+5. Add contractors on the **Contractors** tab with their agreed amount. Record advances from a contractor's page, or tap **+ / Speak** anywhere.
 
 Voice examples: "Today paid mason Ramesh five thousand advance by UPI", "Yesterday bought 50 bags cement for 21,500 from Lakshmi Traders by cash", "On 5th December final payment to Suresh 1.2 lakh by NEFT". The form is filled for you to check; nothing saves until you tap Save. Voice works in Chrome on Android and Safari on iPhone.
 

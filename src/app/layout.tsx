@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "House Expenses",
   description: "Track every rupee spent on building the house.",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "House Expenses", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };

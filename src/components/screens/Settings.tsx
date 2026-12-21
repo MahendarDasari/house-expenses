@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { inviteMember, removeMember, restoreExpense, updateMyName, updateProject, upsertCategory } from "@/lib/data";
+import { createProject, inviteMember, removeMember, restoreExpense, updateMyName, updateProject, upsertCategory } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 import { downloadXlsx, EXPENSE_HEADERS, expenseRows } from "@/lib/export";
 import { live } from "@/lib/totals";
@@ -9,6 +9,7 @@ import type { Category } from "@/lib/types";
 import { useStore } from "../store";
 import { Badge, Button, Card, Field, Header, Icon, Input, Money, SectionTitle, Select } from "../ui";
 import { LanguageSwitch, useI18n } from "@/lib/i18n";
+import { InstallCard } from "../InstallApp";
 
 export function Settings() {
   const store = useStore();
@@ -21,10 +22,13 @@ export function Settings() {
       <Header title={t("Settings")} />
       <SectionTitle>{t("Language")}</SectionTitle>
       <LanguageSwitch />
+      <InstallCard />
+      <Houses />
       <MyName initial={me?.display_name ?? ""} />
       {isOwner && <HouseAndBudget />}
       {isOwner && <CategoryManager />}
       <MembersSection />
+      <PasswordSection />
       {isOwner && <RecentlyDeleted />}
 
       <SectionTitle>{t("Your data")}</SectionTitle>
@@ -326,6 +330,119 @@ function RecentlyDeleted() {
             </li>
           ))}
         </ul>
+      </Card>
+    </>
+  );
+}
+
+function Houses() {
+  const { project, projects, switchProject, toast } = useStore();
+  const { t } = useI18n();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [budget, setBudget] = useState("");
+  const [busy, setBusy] = useState(false);
+  const roleLabel = { owner: t("Owner"), member: t("Can add entries"), viewer: t("View only") };
+
+  return (
+    <>
+      <SectionTitle>{t("Houses")}</SectionTitle>
+      <Card className="p-0">
+        <ul className="divide-y divide-line">
+          {projects.map((p) => {
+            const current = p.project.id === project.id;
+            return (
+              <li key={p.project.id} className="flex items-center gap-2 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{current ? project.name : p.project.name}</p>
+                  <p className="text-xs text-ink-soft">{roleLabel[p.role]}</p>
+                </div>
+                {current ? (
+                  <Badge tone="brand">{t("Open now")}</Badge>
+                ) : (
+                  <Button variant="secondary" onClick={() => switchProject(p.project.id)}>
+                    {t("Open")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        {adding ? (
+          <form
+            className="space-y-3 border-t border-line p-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setBusy(true);
+              try {
+                const id = await createProject(name.trim(), budget ? Number(budget) : null);
+                toast(t("{name} added", { name: name.trim() }));
+                switchProject(id);
+              } catch (err) {
+                toast((err as Error).message);
+                setBusy(false);
+              }
+            }}
+          >
+            <Field label={t("House name")}>
+              <Input required autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t("e.g. Second building")} />
+            </Field>
+            <Field label={t("Total budget (₹, optional)")}>
+              <Input type="number" inputMode="numeric" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} />
+            </Field>
+            <div className="flex gap-2">
+              <Button type="submit" className="flex-1" disabled={busy || !name.trim()}>
+                {busy ? t("Creating…") : t("Create house")}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
+                {t("Cancel")}
+              </Button>
+            </div>
+            <p className="text-xs text-ink-soft">{t("Each house has its own budget, contractors, entries and members. Invite your cousin to each house they should see.")}</p>
+          </form>
+        ) : (
+          <div className="border-t border-line p-3">
+            <Button variant="secondary" className="w-full" onClick={() => setAdding(true)}>
+              <Icon name="plus" /> {t("Add another house")}
+            </Button>
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+
+function PasswordSection() {
+  const { toast } = useStore();
+  const { t } = useI18n();
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <>
+      <SectionTitle>{t("Password")}</SectionTitle>
+      <Card>
+        <form
+          className="space-y-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            const { error } = await supabase().auth.updateUser({ password: pw });
+            setBusy(false);
+            if (error) toast(error.message);
+            else {
+              setPw("");
+              toast(t("Password saved. Use it with your email next time."));
+            }
+          }}
+        >
+          <p className="text-sm text-ink-soft">{t("Set or change your password, so you can sign in with email and password on another phone.")}</p>
+          <div className="flex gap-2">
+            <Input type="password" autoComplete="new-password" minLength={6} required value={pw} onChange={(e) => setPw(e.target.value)} placeholder={t("New password (6+ characters)")} />
+            <Button type="submit" variant="secondary" disabled={busy || pw.length < 6}>
+              {t("Save")}
+            </Button>
+          </div>
+        </form>
       </Card>
     </>
   );

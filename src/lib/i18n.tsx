@@ -240,6 +240,43 @@ const TE: Record<string, string> = {
   "Download every entry ({n}) as an Excel file to keep your own copy.": "అన్ని ఖర్చులు ({n}) Excel ఫైల్‌గా డౌన్‌లోడ్ చేసి మీ దగ్గర ఉంచుకోండి.",
   "Export all to Excel": "అన్నీ Excel కి ఎగుమతి",
   "Signed in as {email}": "{email} గా సైన్ ఇన్ అయ్యారు",
+  // houses, password, install
+  "Switch house": "ఇల్లు మార్చు",
+  Houses: "ఇళ్ళు",
+  "Open now": "ఇప్పుడు తెరిచింది",
+  Open: "తెరువు",
+  "e.g. Second building": "ఉదా. రెండో బిల్డింగ్",
+  Cancel: "రద్దు",
+  "Add another house": "ఇంకో ఇల్లు జోడించు",
+  "Each house has its own budget, contractors, entries and members. Invite your cousin to each house they should see.":
+    "ప్రతి ఇంటికి వేరే బడ్జెట్, కాంట్రాక్టర్లు, ఖర్చులు, సభ్యులు ఉంటారు. మీ కజిన్ చూడాల్సిన ప్రతి ఇంటికీ వారిని ఆహ్వానించండి.",
+  Password: "పాస్‌వర్డ్",
+  "Password saved. Use it with your email next time.": "పాస్‌వర్డ్ సేవ్ అయింది. తర్వాత ఈమెయిల్‌తో దీన్ని వాడండి.",
+  "Set or change your password, so you can sign in with email and password on another phone.":
+    "పాస్‌వర్డ్ పెట్టండి లేదా మార్చండి, అప్పుడు వేరే ఫోన్‌లో ఈమెయిల్, పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయవచ్చు.",
+  "New password (6+ characters)": "కొత్త పాస్‌వర్డ్ (6+ అక్షరాలు)",
+  "Set a new password": "కొత్త పాస్‌వర్డ్ పెట్టండి",
+  "Sign in": "సైన్ ఇన్",
+  "Create account": "ఖాతా తెరవండి",
+  "Forgot password": "పాస్‌వర్డ్ మర్చిపోయారు",
+  "Forgot password?": "పాస్‌వర్డ్ మర్చిపోయారా?",
+  "Send reset link": "రీసెట్ లింక్ పంపండి",
+  Email: "ఈమెయిల్",
+  "At least 6 characters. You'll stay signed in on this phone.": "కనీసం 6 అక్షరాలు. ఈ ఫోన్‌లో సైన్ ఇన్ అయ్యే ఉంటారు.",
+  "Sign in with an email link instead": "బదులుగా ఈమెయిల్ లింక్‌తో సైన్ ఇన్",
+  "Back to sign in": "సైన్ ఇన్‌కి వెనక్కి",
+  "Wrong email or password. If you never set a password, tap Forgot password.": "ఈమెయిల్ లేదా పాస్‌వర్డ్ తప్పు. పాస్‌వర్డ్ ఎప్పుడూ పెట్టకపోతే, పాస్‌వర్డ్ మర్చిపోయారా నొక్కండి.",
+  "Please open the confirmation email we sent you first (only needed once).": "ముందుగా మేము పంపిన నిర్ధారణ ఈమెయిల్ తెరవండి (ఒక్కసారి మాత్రమే).",
+  "This email already has an account. Sign in instead.": "ఈ ఈమెయిల్‌కి ఇప్పటికే ఖాతా ఉంది. సైన్ ఇన్ చేయండి.",
+  "Too many emails just now. Please wait a few minutes and try again.": "ఇప్పుడే చాలా ఈమెయిల్స్ వెళ్ళాయి. కొన్ని నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి.",
+  "We sent a confirmation link to {email}. Open it once, and after that just sign in with your password.":
+    "{email} కి నిర్ధారణ లింక్ పంపాము. ఒక్కసారి తెరవండి, తర్వాత పాస్‌వర్డ్‌తో సైన్ ఇన్ చేస్తే చాలు.",
+  "We sent a link to {email}. Open it to set a new password.": "{email} కి లింక్ పంపాము. కొత్త పాస్‌వర్డ్ పెట్టడానికి తెరవండి.",
+  "Install as an app": "యాప్‌గా ఇన్‌స్టాల్ చేయండి",
+  "Adds an icon to your home screen. Opens full screen, like any app.": "హోమ్ స్క్రీన్‌పై ఐకాన్ వస్తుంది. మామూలు యాప్ లాగే తెరుచుకుంటుంది.",
+  "In Safari tap Share, then Add to Home Screen.": "Safari లో Share నొక్కి, Add to Home Screen ఎంచుకోండి.",
+  "In Chrome tap ⋮ (top right), then Install app or Add to Home screen.": "Chrome లో పైన కుడివైపు ⋮ నొక్కి, Install app లేదా Add to Home screen ఎంచుకోండి.",
+  Install: "ఇన్‌స్టాల్",
 };
 
 type Vars = Record<string, string | number>;
