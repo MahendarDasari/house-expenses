@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# House Expenses
 
-## Getting Started
+A small, phone-first web app to track every rupee spent building the house: contractors with agreed amounts and advances, general expenses by category, receipt photos, voice entry, budget, and Excel export. Built from the PRD; runs entirely on free tiers (₹0/month).
 
-First, run the development server:
+**Stack:** Next.js (React, TypeScript) on Vercel Hobby · Supabase Free (Postgres + Auth + Storage) · GitHub Actions for keep-alive and weekly backups. Voice uses the browser's built-in speech recognition (free).
 
+## One-time setup (about 20 minutes, no credit card)
+
+### 1. Supabase (database, sign-in, photo storage)
+1. Sign up at https://supabase.com (Continue with GitHub is easiest) and click **New project**. Pick region **Mumbai (ap-south-1)**, set a database password and save it somewhere safe.
+2. When it's ready, open **SQL Editor → New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. It should say "Success".
+3. Open **Project Settings → API Keys** and copy the **Publishable key** (`sb_publishable_…`). From the project home page copy the **Project URL** (`https://xxxx.supabase.co`).
+
+### 2. Vercel (hosting)
+1. Sign up at https://vercel.com with GitHub (Hobby plan, free).
+2. **Add New → Project →** import this repository.
+3. Under **Environment Variables** add:
+   - `NEXT_PUBLIC_SUPABASE_URL` = the Project URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the Publishable key
+4. Click **Deploy**. You get an address like `https://our-house.vercel.app` (you can rename it under Settings → Domains).
+
+### 3. Tell Supabase the app's address
+In Supabase **Authentication → URL Configuration**:
+- **Site URL**: your Vercel address, e.g. `https://our-house.vercel.app`
+- **Redirect URLs**: add the same address.
+
+Email sign-in links now work. (Supabase's built-in email allows a few sign-in emails per hour, which is plenty for a family.)
+
+### 4. Optional: "Continue with Google"
+1. In https://console.cloud.google.com create an OAuth client (type *Web application*). Authorised redirect URI: `https://xxxx.supabase.co/auth/v1/callback`.
+2. In Supabase **Authentication → Sign In / Providers → Google**, enable it and paste the client ID and secret.
+
+### 5. Keep it awake and backed up (GitHub Actions, free)
+In the GitHub repo **Settings → Secrets and variables → Actions**, add:
+- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (same values as above): pings the database every 3 days so the free project never pauses.
+- `SUPABASE_SECRET_KEY` (optional, Supabase → API Keys → Secret key): lets the same job clear entries deleted more than 30 days ago.
+- `SUPABASE_DB_URL`: Supabase → **Connect → Session pooler** connection string with your password filled in. Used by the weekly backup, which saves `backup.sql` to the `backups` branch every Sunday night.
+
+Run each workflow once by hand from the **Actions** tab to check it's green.
+
+## First use
+1. Open the app, sign in with your email (or Google) and create the house. You are the **owner**.
+2. **Settings → Family members → Invite** your cousin's email. They open the same link, sign in with that email, and see everything.
+3. Add contractors on the **Contractors** tab with their agreed amount. Record advances from a contractor's page, or tap **+ / Speak** anywhere.
+
+Voice examples: "Today paid mason Ramesh five thousand advance by UPI", "Yesterday bought 50 bags cement for 21,500 from Lakshmi Traders by cash", "On 5th December final payment to Suresh 1.2 lakh by NEFT". The form is filled for you to check; nothing saves until you tap Save. Voice works in Chrome on Android and Safari on iPhone.
+
+## Who can do what
+| | Owner | Member | Viewer |
+|---|---|---|---|
+| See everything, export | ✓ | ✓ | ✓ |
+| Add entries, edit/delete own | ✓ | ✓ | |
+| Edit/delete anyone's entry, restore deleted | ✓ | | |
+| Budget, categories, contractors, members | ✓ | | |
+
+These rules are enforced in the database (row-level security), not only in the screens.
+
+## Development
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in values
+npm run dev                  # http://localhost:3000
+npm test                     # unit tests: voice parser, totals, formatting
+npm run lint && npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Code map: `src/lib/voice-parse.ts` (speech → fields), `src/lib/totals.ts` (balances, budget), `src/lib/data.ts` (Supabase calls), `src/components/screens/*` (the five screens), `supabase/schema.sql` (tables, access rules, storage).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Free-tier limits that matter
+Supabase Free: 500 MB database (years of entries ≈ 10 MB), 1 GB file storage (≈ 3,000+ compressed receipt photos; photos are shrunk to ~300 KB on the phone before upload). Vercel Hobby: personal, non-commercial use, which a family app is.

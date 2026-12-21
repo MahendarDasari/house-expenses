@@ -1,0 +1,89 @@
+export type EntryType = "expense" | "advance" | "final";
+export type PaymentMode = "cash" | "upi" | "bank" | "cheque";
+export type Role = "owner" | "member" | "viewer";
+
+export interface Project {
+  id: string;
+  name: string;
+  total_budget: number | null;
+  currency: string;
+}
+
+export interface Member {
+  id: string;
+  project_id: string;
+  user_id: string | null;
+  role: Role;
+  invited_email: string | null;
+  joined_at: string | null;
+}
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+}
+
+export interface Category {
+  id: string;
+  project_id: string;
+  name: string;
+  sort_order: number;
+  is_hidden: boolean;
+}
+
+export interface Contractor {
+  id: string;
+  project_id: string;
+  category_id: string | null;
+  name: string;
+  phone: string | null;
+  work_description: string | null;
+  agreed_amount: number;
+  revised_amount: number | null;
+  start_date: string | null;
+  is_active: boolean;
+}
+
+export interface Expense {
+  id: string;
+  project_id: string;
+  expense_date: string;
+  amount: number;
+  category_id: string;
+  contractor_id: string | null;
+  entry_type: EntryType;
+  paid_to: string | null;
+  payment_mode: PaymentMode | null;
+  paid_by_user_id: string | null;
+  note: string | null;
+  voice_transcript: string | null;
+  created_by: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export interface Attachment {
+  id: string;
+  expense_id: string;
+  project_id: string;
+  storage_path: string;
+  file_name: string | null;
+  mime_type: string | null;
+  size_bytes: number | null;
+}
+
+export const ENTRY_TYPE_LABEL: Record<EntryType, string> = {
+  expense: "Expense",
+  advance: "Advance",
+  final: "Final payment",
+};
+
+export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
+  cash: "Cash",
+  upi: "UPI",
+  bank: "Bank transfer",
+  cheque: "Cheque",
+};

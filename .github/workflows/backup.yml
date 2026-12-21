@@ -1,0 +1,40 @@
+# Supabase's free plan has no automatic backups.
+# Every Sunday this dumps the app's tables into the "backups" branch of this private repo.
+name: Weekly database backup
+on:
+  schedule:
+    - cron: "30 20 * * 0" # Sunday 20:30 UTC = Monday 02:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Dump database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$DB_URL" || { echo "Add the SUPABASE_DB_URL secret first"; exit 1; }
+          mkdir -p /tmp/out
+          docker run --rm -e DB_URL postgres:17 \
+            pg_dump "$DB_URL" --schema=public --no-owner --no-privileges > /tmp/out/backup.sql
+          docker run --rm -e DB_URL postgres:17 \
+            psql "$DB_URL" -c "\copy (select id, email from auth.users) to stdout with csv header" > /tmp/out/users.csv
+          ls -la /tmp/out
+      - name: Commit to backups branch
+        run: |
+          git config user.name "backup-bot"
+          git config user.email "backup-bot@users.noreply.github.com"
+          git checkout backups 2>/dev/null || git checkout --orphan backups
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/out/* .
+          git add backup.sql users.csv
+          git commit -m "Backup $(date -u +%F)" || echo "No changes"
+          git push origin backups
