@@ -39,6 +39,14 @@ In the GitHub repo **Settings → Secrets and variables → Actions**, add:
 
 Run each workflow once by hand from the **Actions** tab to check it's green.
 
+## Updating an existing database
+
+New features sometimes need a database change. Each one is a file in `supabase/migrations/`. Run it once: Supabase → **SQL Editor** → **New query** → paste the file → **Run**. The files are safe to run twice and don't touch existing entries. Until you run one, the app keeps working and hides the features that need it (Settings shows a reminder to the owner).
+
+- `002_site_features.sql`: shops and credit, payment stages, per sq ft contracts, quantity × rate, split bills, and six more categories (borewell, permissions, connections, daily labour, centring, architect).
+
+`supabase/schema.sql` already includes every migration, so a brand-new project only needs that file.
+
 ## First use
 1. Open the app, tap **Create account**, enter your email and a password, and open the one-time confirmation email. After that you only sign in with email + password, and the phone stays signed in. Then create the house. You are the **owner**.
 2. **Settings → Family members → Invite** your cousin's email. They open the same link, tap **Create account** with that email, and see the house.

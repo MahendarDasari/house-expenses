@@ -43,6 +43,43 @@ export interface Contractor {
   revised_amount: number | null;
   start_date: string | null;
   is_active: boolean;
+  // update 2 (optional until the migration is run)
+  rate_type?: "fixed" | "per_unit";
+  rate?: number | null;
+  quantity?: number | null;
+  unit?: string | null;
+}
+
+export interface ContractorStage {
+  id: string;
+  project_id: string;
+  contractor_id: string;
+  name: string;
+  amount: number;
+  sort_order: number;
+}
+
+export interface Shop {
+  id: string;
+  project_id: string;
+  name: string;
+  phone: string | null;
+  category_id: string | null;
+  opening_due: number;
+  is_active: boolean;
+}
+
+export interface ShopPayment {
+  id: string;
+  project_id: string;
+  shop_id: string;
+  payment_date: string;
+  amount: number;
+  payment_mode: PaymentMode | null;
+  paid_by_user_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
 }
 
 export interface Expense {
@@ -63,6 +100,14 @@ export interface Expense {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  // update 2 (optional until the migration is run)
+  shop_id?: string | null;
+  on_credit?: boolean;
+  quantity?: number | null;
+  unit?: string | null;
+  rate?: number | null;
+  split_group?: string | null;
+  split_total?: number | null;
 }
 
 export interface Attachment {
@@ -87,3 +132,7 @@ export const PAYMENT_MODE_LABEL: Record<PaymentMode, string> = {
   bank: "Bank transfer",
   cheque: "Cheque",
 };
+
+/** Units offered for quantity x rate. Free text is allowed too. */
+export const UNITS = ["bags", "kg", "tons", "loads", "trips", "nos", "sq ft", "cft", "rft", "days", "litres"] as const;
+export const CONTRACT_UNITS = ["sq ft", "rft", "days", "nos"] as const;

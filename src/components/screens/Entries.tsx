@@ -22,7 +22,7 @@ interface Filters {
 }
 
 export function Entries({ params }: { params: URLSearchParams }) {
-  const { project, expenses, categories, contractors, profiles, members, user } = useStore();
+  const { project, expenses, categories, contractors, profiles, members, user, shops } = useStore();
   const { t, locale } = useI18n();
 
   const initial = useMemo<Filters>(() => {
@@ -76,7 +76,7 @@ export function Entries({ params }: { params: URLSearchParams }) {
   const people = members.filter((m) => m.user_id).map((m) => ({ id: m.user_id!, name: profiles.find((p) => p.id === m.user_id)?.display_name ?? m.invited_email ?? "" }));
 
   function exportAs(kind: "csv" | "xlsx") {
-    const rows = expenseRows(filtered, { categories, contractors, profiles });
+    const rows = expenseRows(filtered, { categories, contractors, profiles, shops });
     const name = `house-expenses-${new Date().toISOString().slice(0, 10)}.${kind}`;
     if (kind === "csv") downloadCsv(name, EXPENSE_HEADERS, rows);
     else void downloadXlsx(name, EXPENSE_HEADERS, rows);

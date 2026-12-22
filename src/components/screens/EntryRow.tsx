@@ -11,7 +11,8 @@ export function EntryRow({ e, showDate, attachments = 0 }: { e: Expense; showDat
   const { t, locale } = useI18n();
   const cat = t(categories.find((c) => c.id === e.category_id)?.name ?? "—");
   const con = e.contractor_id ? contractors.find((c) => c.id === e.contractor_id)?.name : undefined;
-  const who = con ?? e.paid_to ?? e.note ?? "";
+  const qty = e.quantity ? `${e.quantity} ${e.unit ?? ""} × ₹${Number(e.rate ?? 0).toLocaleString("en-IN")}` : null;
+  const who = [con ?? e.paid_to, qty].filter(Boolean).join(" · ") || e.note || "";
   const payer = nameOf(e.paid_by_user_id);
   return (
     <button
@@ -23,6 +24,8 @@ export function EntryRow({ e, showDate, attachments = 0 }: { e: Expense; showDat
           <span className="truncate font-semibold">{cat}</span>
           {e.entry_type === "advance" && <Badge tone="brand">{t("Advance")}</Badge>}
           {e.entry_type === "final" && <Badge tone="green">{t("Final")}</Badge>}
+          {e.on_credit && <Badge tone="amber">{t("Credit")}</Badge>}
+          {e.split_group && <Badge>{t("Split")}</Badge>}
           {attachments > 0 && <Icon name="clip" className="h-3.5 w-3.5 shrink-0 text-ink-soft" />}
         </div>
         <p className="truncate text-[13px] text-ink-soft">

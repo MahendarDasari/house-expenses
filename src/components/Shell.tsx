@@ -8,6 +8,8 @@ import { EntryForm } from "./screens/EntryForm";
 import { Contractors } from "./screens/Contractors";
 import { ContractorDetail } from "./screens/ContractorDetail";
 import { Settings } from "./screens/Settings";
+import { ShopDetail } from "./screens/ShopDetail";
+import { Rates } from "./screens/Rates";
 import { useI18n } from "@/lib/i18n";
 
 export function Shell() {
@@ -20,12 +22,14 @@ export function Shell() {
   if (p === "/add") screen = <EntryForm key={route.params.toString()} params={route.params} />;
   else if (p.startsWith("/entry/")) screen = <EntryForm key={p} id={p.slice(7)} params={route.params} />;
   else if (p === "/entries") screen = <Entries params={route.params} />;
-  else if (p === "/contractors") screen = <Contractors />;
+  else if (p === "/contractors") screen = <Contractors tab={route.params.get("tab")} />;
+  else if (p.startsWith("/shop/")) screen = <ShopDetail key={p} id={p.slice(6)} />;
+  else if (p === "/rates") screen = <Rates />;
   else if (p.startsWith("/contractor/")) screen = <ContractorDetail key={p} id={p.slice(12)} />;
   else if (p === "/settings") screen = <Settings />;
   else screen = <Home />;
 
-  const tab = p === "/" || p === "" ? "home" : p.startsWith("/entr") ? "entries" : p.startsWith("/contractor") ? "contractors" : p === "/settings" ? "settings" : "";
+  const tab = p === "/" || p === "" ? "home" : p.startsWith("/entr") ? "entries" : p.startsWith("/contractor") || p.startsWith("/shop") ? "contractors" : p === "/settings" ? "settings" : "";
   const hideNav = p === "/add" || p.startsWith("/entry/");
 
   return (

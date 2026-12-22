@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { budgetStatus, byCategory, contractorBalance, live, spentInMonth } from "@/lib/totals";
+import { budgetStatus, byCategory, contractorBalance, live, materialRates, shopBalance, spentInMonth } from "@/lib/totals";
 import { formatINR } from "@/lib/format";
 import { useStore } from "../store";
 import { go } from "../router";
@@ -9,7 +9,7 @@ import { EntryRow } from "./EntryRow";
 import { useI18n } from "@/lib/i18n";
 
 export function Home() {
-  const { project, expenses, categories, contractors, canWrite, projects, switchProject } = useStore();
+  const { project, expenses, categories, contractors, canWrite, projects, switchProject, shops, shopPayments, v2 } = useStore();
   const { t, locale } = useI18n();
   const today = new Date();
 
@@ -23,9 +23,11 @@ export function Home() {
       .filter((b) => b.agreed > 0 || b.paid > 0)
       .sort((a, b) => b.balance - a.balance);
     const recent = live(expenses).slice(0, 5);
-    return { budget, month, cats, balances, recent };
+    const shopDue = shops.reduce((s, sh) => s + Math.max(0, shopBalance(sh, expenses, shopPayments).due), 0);
+    const rateCount = materialRates(expenses).length;
+    return { budget, month, cats, balances, recent, shopDue, rateCount };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.total_budget, expenses, categories, contractors]);
+  }, [project.total_budget, expenses, categories, contractors, shops, shopPayments]);
 
   const maxCat = stats.cats[0]?.total ?? 1;
   const monthName = today.toLocaleDateString(locale, { month: "long" });
@@ -94,6 +96,18 @@ export function Home() {
           <p className="text-[13px] text-ink-soft">{t("Due to contractors")}</p>
           <Money value={stats.balances.reduce((s, b) => s + Math.max(0, b.balance), 0)} className="text-xl font-bold" />
         </Card>
+        {v2 && shops.length > 0 && (
+          <Card onClick={() => go("/contractors", { tab: "shops" })}>
+            <p className="text-[13px] text-ink-soft">{t("Owed to shops")}</p>
+            <Money value={stats.shopDue} className="text-xl font-bold" />
+          </Card>
+        )}
+        {v2 && stats.rateCount > 0 && (
+          <Card onClick={() => go("/rates")}>
+            <p className="text-[13px] text-ink-soft">{t("Material rates")}</p>
+            <p className="text-xl font-bold text-brand">{t("Compare →")}</p>
+          </Card>
+        )}
       </div>
 
       <SectionTitle>{t("By category")}</SectionTitle>

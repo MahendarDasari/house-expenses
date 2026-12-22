@@ -7,10 +7,13 @@ import { useStore } from "../store";
 import { go } from "../router";
 import { Badge, Button, Card, Empty, Header, Icon, Money, ProgressBar } from "../ui";
 import { ContractorForm } from "./ContractorForm";
+import { ShopsList } from "./Shops";
+import { cx } from "../ui";
 import { useI18n } from "@/lib/i18n";
 
-export function Contractors() {
-  const { contractors, expenses, categories, isOwner } = useStore();
+export function Contractors({ tab }: { tab?: string | null }) {
+  const { contractors, expenses, categories, isOwner, v2 } = useStore();
+  const showShops = v2 && tab === "shops";
   const { t } = useI18n();
   const [adding, setAdding] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -32,6 +35,35 @@ export function Contractors() {
 
   if (adding) return <ContractorForm onDone={() => setAdding(false)} />;
 
+  const tabs = v2 && (
+    <div className="mb-3 grid grid-cols-2 rounded-xl bg-muted p-1 text-sm font-semibold">
+      {(
+        [
+          ["", t("Contractors")],
+          ["shops", t("Shops")],
+        ] as const
+      ).map(([k, label]) => (
+        <button
+          key={k}
+          onClick={() => go("/contractors", { tab: k || undefined })}
+          className={cx("rounded-lg py-2", (k === "shops") === showShops ? "bg-surface text-ink shadow-sm" : "text-ink-soft")}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (showShops) {
+    return (
+      <div>
+        <Header title={t("Shops")} />
+        {tabs}
+        <ShopsList />
+      </div>
+    );
+  }
+
   return (
     <div>
       <Header
@@ -44,6 +76,7 @@ export function Contractors() {
           )
         }
       />
+      {tabs}
       {balances.length > 0 && (
         <div className="mb-3 flex items-baseline justify-between rounded-2xl bg-ink px-4 py-3 text-page">
           <span className="text-sm opacity-80">{t("Total balance due")}</span>

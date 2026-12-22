@@ -56,3 +56,57 @@ describe("totals", () => {
     expect(budgetStatus(40000, expenses).remaining).toBe(2999.5);
   });
 });
+
+import { contractValue, materialRates, shopBalance, splitAmount, stageStatuses } from "./totals";
+import type { Shop, ShopPayment, ContractorStage } from "./types";
+
+describe("update 2 maths", () => {
+  const shop: Shop = { id: "s1", project_id: "p", name: "Lakshmi Traders", phone: null, category_id: "cement", opening_due: 1000, is_active: true };
+  const withShop = (e: Expense, extra: Partial<Expense>): Expense => ({ ...e, ...extra });
+  const exps = [
+    withShop(exp("a", 19000, "2026-12-01", "cement"), { shop_id: "s1", on_credit: true, quantity: 50, unit: "bags", rate: 380 }),
+    withShop(exp("b", 7800, "2026-12-10", "cement"), { shop_id: "s1", on_credit: false, quantity: 20, unit: "bags", rate: 390 }),
+    withShop(exp("c", 3600, "2026-12-12", "cement"), { shop_id: "s2", on_credit: true, quantity: 10, unit: "bags", rate: 360 }),
+    withShop(exp("d", 5000, "2026-12-13", "cement", null, true), { shop_id: "s1", on_credit: true }),
+  ];
+  const pays: ShopPayment[] = [
+    { id: "p1", project_id: "p", shop_id: "s1", payment_date: "2026-12-15", amount: 15000, payment_mode: "upi", paid_by_user_id: null, note: null, created_by: null, created_at: "" },
+  ];
+
+  it("shop due = opening + credit bills - payments (cash purchases and deleted bills ignored)", () => {
+    const b = shopBalance(shop, exps, pays);
+    expect(b.billed).toBe(20000);
+    expect(b.paid).toBe(15000);
+    expect(b.due).toBe(5000);
+    expect(b.cashPurchases).toHaveLength(1);
+  });
+
+  it("stages fill in order", () => {
+    const st = (id: string, amount: number, sort_order: number): ContractorStage => ({ id, project_id: "p", contractor_id: "r", name: id, amount, sort_order });
+    const r = stageStatuses([st("plinth", 50000, 1), st("slab", 100000, 2), st("plaster", 80000, 3)], 120000);
+    expect(r.map((x) => [x.stage.id, x.status, x.paidTowards])).toEqual([
+      ["plinth", "paid", 50000],
+      ["slab", "partial", 70000],
+      ["plaster", "due", 0],
+    ]);
+  });
+
+  it("material rates find the cheapest shop and average", () => {
+    const [cement] = materialRates(exps);
+    expect(cement.count).toBe(3);
+    expect(cement.minRate).toBe(360);
+    expect(cement.maxRate).toBe(390);
+    expect(cement.cheapest.shop_id).toBe("s2");
+    expect(cement.avgRate).toBe(380); // (19000+7800+3600)/80
+  });
+
+  it("splits add up exactly", () => {
+    expect(splitAmount(45000, 50)).toEqual([22500, 22500]);
+    expect(splitAmount(1001, 50)).toEqual([501, 500]);
+    expect(splitAmount(10000, 60)).toEqual([6000, 4000]);
+  });
+
+  it("per sq ft contract value", () => {
+    expect(contractValue(180, 2400)).toBe(432000);
+  });
+});

@@ -8,14 +8,16 @@ export interface Lookup {
   categories: Category[];
   contractors: Contractor[];
   profiles: Profile[];
+  shops?: { id: string; name: string }[];
 }
 
-export const EXPENSE_HEADERS = ["Date", "Amount (INR)", "Category", "Contractor", "Type", "Paid to", "Payment mode", "Paid by", "Note", "Added by"];
+export const EXPENSE_HEADERS = ["Date", "Amount (INR)", "Category", "Contractor", "Type", "Paid to", "Payment mode", "Paid by", "Note", "Added by", "Shop", "On credit", "Quantity", "Unit", "Rate (INR)", "Split bill total (INR)"];
 
 export function expenseRows(expenses: Expense[], l: Lookup): Cell[][] {
   const cat = new Map(l.categories.map((c) => [c.id, c.name]));
   const con = new Map(l.contractors.map((c) => [c.id, c.name]));
   const who = new Map(l.profiles.map((p) => [p.id, p.display_name || p.email || ""]));
+  const shop = new Map((l.shops ?? []).map((s) => [s.id, s.name]));
   return expenses.map((e) => [
     e.expense_date,
     Number(e.amount),
@@ -27,6 +29,12 @@ export function expenseRows(expenses: Expense[], l: Lookup): Cell[][] {
     e.paid_by_user_id ? (who.get(e.paid_by_user_id) ?? "") : "",
     e.note ?? "",
     e.created_by ? (who.get(e.created_by) ?? "") : "",
+    e.shop_id ? (shop.get(e.shop_id) ?? "") : "",
+    e.on_credit ? "Yes" : "",
+    e.quantity ?? null,
+    e.unit ?? "",
+    e.rate ?? null,
+    e.split_total ?? null,
   ]);
 }
 

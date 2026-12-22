@@ -13,13 +13,19 @@ import { InstallCard } from "../InstallApp";
 
 export function Settings() {
   const store = useStore();
-  const { project, isOwner, user, profiles, expenses, categories, contractors } = store;
+  const { project, isOwner, user, profiles, expenses, categories, contractors, shops, v2 } = store;
   const me = profiles.find((p) => p.id === user.id);
   const { t } = useI18n();
 
   return (
     <div>
       <Header title={t("Settings")} />
+      {isOwner && !v2 && (
+        <div className="mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+          <p className="font-semibold">{t("One-time database update needed")}</p>
+          <p className="mt-1">{t("Shop credit, stage payments, quantity × rate and split bills appear after you run supabase/migrations/002_site_features.sql in Supabase (SQL Editor → New query → paste → Run). Everything else keeps working.")}</p>
+        </div>
+      )}
       <SectionTitle>{t("Language")}</SectionTitle>
       <LanguageSwitch />
       <InstallCard />
@@ -41,7 +47,7 @@ export function Settings() {
             downloadXlsx(
               `${project.name.replace(/\W+/g, "-").toLowerCase()}-all-entries-${new Date().toISOString().slice(0, 10)}.xlsx`,
               EXPENSE_HEADERS,
-              expenseRows(live(expenses), { categories, contractors, profiles }),
+              expenseRows(live(expenses), { categories, contractors, profiles, shops }),
             )
           }
         >

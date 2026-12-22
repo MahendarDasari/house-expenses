@@ -18,6 +18,11 @@ export interface ContractorItem extends NamedItem {
 export interface VoiceDraft {
   date?: string; // yyyy-mm-dd
   amount?: number;
+  quantity?: number;
+  unit?: string;
+  rate?: number;
+  onCredit?: boolean;
+  shopId?: string;
   categoryId?: string;
   contractorId?: string;
   entryType?: EntryType;
@@ -250,12 +255,18 @@ function normalise(s: string): string {
 
 /** Category aliases so "steel rods" or "electrical" still land in the right bucket. */
 const CATEGORY_ALIASES: Record<string, string[]> = {
-  mason: ["mason", "masonry", "mestri", "maistry", "mistri", "labour", "labor", "centering"],
+  mason: ["mason", "masonry", "mestri", "maistry", "mistri"],
+  "daily labour": ["labour", "labor", "labourers", "coolie", "kooli", "daily wage", "daily wages"],
+  centring: ["centring", "centering", "shuttering", "centring work"],
+  "borewell and water tanker": ["borewell", "bore well", "bore", "tanker", "water tanker", "water"],
+  "permissions and fees": ["permission", "permissions", "ghmc", "hmda", "approval", "plan approval", "fees", "fee", "registration", "tax"],
+  "electricity and water connection": ["connection", "meter", "current connection", "water connection", "electricity connection", "tsspdcl", "hmwssb"],
+  "architect and engineer": ["architect", "engineer", "drawing", "drawings", "structural", "design"],
   plumber: ["plumber", "plumbing", "pipes", "pipe"],
   carpenter: ["carpenter", "carpentry", "wood", "door", "doors", "window", "windows"],
   electrician: ["electrician", "electrical", "electric", "wiring", "wires", "switches"],
   painter: ["painter", "painting", "paint", "putty"],
-  steel: ["steel", "rods", "rod", "iron", "tmt"],
+  steel: ["steel", "rods", "rod", "iron", "tmt", "binding wire"],
   cement: ["cement"],
   "sand and bricks": ["sand", "bricks", "brick", "blocks", "jelly", "aggregate", "metal"],
   tiles: ["tiles", "tile", "granite", "marble", "flooring"],
@@ -339,9 +350,59 @@ export function parsePaidTo(text: string): string | undefined {
   return name.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+const UNIT_WORDS: [RegExp, string][] = [
+  [/^(bags?|bag|bastas?)$/, "bags"],
+  [/^(kgs?|kilos?|kilograms?)$/, "kg"],
+  [/^(tons?|tonnes?|tonne)$/, "tons"],
+  [/^(loads?)$/, "loads"],
+  [/^(trips?|tractors?|lorr(?:y|ies)|tankers?)$/, "trips"],
+  [/^(nos|numbers?|pieces?|pcs|units?)$/, "nos"],
+  [/^(bricks?)$/, "nos"],
+  [/^(sft|sqft)$/, "sq ft"],
+  [/^(cft)$/, "cft"],
+  [/^(rft)$/, "rft"],
+  [/^(days?)$/, "days"],
+  [/^(litres?|liters?)$/, "litres"],
+];
+
+function unitOf(word: string): string | undefined {
+  return UNIT_WORDS.find(([re]) => re.test(word))?.[1];
+}
+
+/** "50 bags ... at 380", "50 bags at 380 each", "380 per bag", "2 loads @ 9500". */
+export function parseQuantityRate(text: string): { quantity?: number; unit?: string; rate?: number } {
+  const t = text.replace(/sq\.?\s*ft|square feet/g, "sqft").replace(/(\d),(?=\d)/g, "$1");
+  const out: { quantity?: number; unit?: string; rate?: number } = {};
+  // quantity: the number (digits or words, "fifty") just before a unit word
+  const tokens = t.replace(/(\d)([a-z])/g, "$1 $2").split(/\s+/).filter(Boolean);
+  for (let i = 1; i < tokens.length; i++) {
+    const u = unitOf(tokens[i]);
+    if (!u) continue;
+    let j = i;
+    while (j > 0 && (/^\d+(\.\d+)?$/.test(tokens[j - 1]) || tokens[j - 1] in UNITS || tokens[j - 1] in MULTIPLIERS || tokens[j - 1] === "and")) j--;
+    if (j === i) continue;
+    const { amount } = parseAmount(tokens.slice(j, i).join(" "));
+    if (amount) {
+      out.quantity = amount;
+      out.unit = u;
+      break;
+    }
+  }
+  const r =
+    t.match(/(?:\bat|@|\brate(?: is| of)?)\s*(?:rs\.?\s*|₹\s*)?(\d+(?:\.\d+)?)/) ??
+    t.match(/(\d+(?:\.\d+)?)\s*(?:rs\s*|rupees\s*)?(?:per|each|a|every)\s+(?:bag|kg|ton|tonne|load|trip|piece|brick|unit|sqft|day|litre|one)\b/) ??
+    t.match(/(\d+(?:\.\d+)?)\s*(?:rs\s*|rupees\s*)?each\b/);
+  if (r) out.rate = Number(r[1]);
+  return out;
+}
+
+export function parseCredit(text: string): boolean {
+  return /\b(on credit|credit|udhaar|udhar|udari|pay later|later payment|not paid|baaki|baki pettanu)\b/.test(text);
+}
+
 export function parseVoice(
   transcript: string,
-  opts: { categories: NamedItem[]; contractors: ContractorItem[]; today?: Date },
+  opts: { categories: NamedItem[]; contractors: ContractorItem[]; shops?: ContractorItem[]; today?: Date },
 ): VoiceDraft {
   const today = opts.today ?? new Date();
   const telugu = hasTelugu(transcript);
@@ -354,6 +415,19 @@ export function parseVoice(
 
   const { amount } = parseAmount(afterDate.replace(/\b(\d{1,2})(st|nd|rd|th)\b/g, " "));
   if (amount !== undefined) draft.amount = amount;
+
+  // Quantity x rate: "50 bags at 380" means ₹19,000 unless a bigger total was also said.
+  const qr = parseQuantityRate(afterDate);
+  if (qr.quantity && qr.unit) {
+    draft.quantity = qr.quantity;
+    draft.unit = qr.unit;
+  }
+  if (qr.rate && qr.quantity) {
+    draft.rate = qr.rate;
+    const product = Math.round(qr.quantity * qr.rate * 100) / 100;
+    if (draft.amount === undefined || draft.amount === qr.rate || draft.amount === qr.quantity || draft.amount < product) draft.amount = product;
+  }
+  if (parseCredit(lower)) draft.onCredit = true;
 
   const contractor = matchContractor(lower, opts.contractors);
   if (contractor) {
@@ -368,7 +442,15 @@ export function parseVoice(
   draft.entryType = parseEntryType(lower) ?? (contractor ? undefined : "expense");
   draft.paymentMode = parsePaymentMode(lower);
 
-  if (!contractor) {
+  if (!contractor && opts.shops?.length) {
+    const shop = matchContractor(lower, opts.shops);
+    if (shop) {
+      draft.shopId = shop.id;
+      if (!draft.categoryId && shop.category_id) draft.categoryId = shop.category_id;
+    }
+  }
+
+  if (!contractor && !draft.shopId) {
     const paidTo = (telugu ? teluguPaidTo(transcript) : undefined) ?? parsePaidTo(lower);
     if (paidTo) draft.paidTo = paidTo;
   }

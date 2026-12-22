@@ -5,6 +5,9 @@ import { toIsoDate } from "@/lib/voice-parse";
 import { wouldExceedAgreed } from "@/lib/totals";
 import { formatINR } from "@/lib/format";
 import {
+  loadCategoriesFor,
+  matchCategoryByName,
+  saveShop,
   deleteAttachment,
   listAttachments,
   restoreExpense,
@@ -14,7 +17,8 @@ import {
   uploadAttachment,
   type ExpenseInput,
 } from "@/lib/data";
-import { ENTRY_TYPE_LABEL, PAYMENT_MODE_LABEL, type Attachment, type EntryType, type PaymentMode } from "@/lib/types";
+import { ENTRY_TYPE_LABEL, PAYMENT_MODE_LABEL, UNITS, type Attachment, type EntryType, type PaymentMode } from "@/lib/types";
+import { splitAmount } from "@/lib/totals";
 import { useStore } from "../store";
 import { back, go } from "../router";
 import { useSpeech } from "../useSpeech";
@@ -32,6 +36,11 @@ interface FormState {
   paidBy: string;
   note: string;
   transcript: string;
+  shopId: string;
+  onCredit: boolean;
+  quantity: string;
+  unit: string;
+  rate: string;
 }
 
 const LAST_KEY = "lastEntryDefaults";
@@ -48,7 +57,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
   const store = useStore();
   const { t, lang } = useI18n();
   const [voiceLang, setVoiceLang] = useState<Lang>(() => (typeof window !== "undefined" && (localStorage.getItem("voiceLang") as Lang)) || lang);
-  const { project, categories, contractors, expenses, members, profiles, user, canWrite, isOwner, reload, toast } = store;
+  const { project, categories, contractors, expenses, members, profiles, user, canWrite, isOwner, reload, toast, shops, v2, projects } = store;
   const existing = id ? expenses.find((e) => e.id === id) : undefined;
   const readOnly = !canWrite || (existing && !isOwner && existing.created_by !== user.id);
 
@@ -65,6 +74,11 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         paidBy: existing.paid_by_user_id ?? "",
         note: existing.note ?? "",
         transcript: existing.voice_transcript ?? "",
+        shopId: existing.shop_id ?? "",
+        onCredit: Boolean(existing.on_credit),
+        quantity: existing.quantity != null ? String(existing.quantity) : "",
+        unit: existing.unit ?? "",
+        rate: existing.rate != null ? String(existing.rate) : "",
       };
     }
     const last = typeof window !== "undefined" ? lastDefaults() : {};
@@ -81,6 +95,11 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
       paidBy: last.paidBy && members.some((m) => m.user_id === last.paidBy) ? last.paidBy : user.id,
       note: "",
       transcript: "",
+      shopId: shops.find((s) => s.id === params.get("shop"))?.id ?? "",
+      onCredit: params.get("credit") === "1",
+      quantity: "",
+      unit: "",
+      rate: "",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing?.id]);
@@ -92,6 +111,10 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [showQty, setShowQty] = useState(Boolean(existing?.quantity));
+  const writableOtherHouses = projects.filter((p) => p.project.id !== project.id && p.role !== "viewer");
+  const [split, setSplit] = useState<{ projectId: string; percent: number } | null>(null);
+  const [newShopName, setNewShopName] = useState<string | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
     setF((p) => ({ ...p, [k]: v }));
@@ -111,6 +134,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
     const d = parseVoice(text, {
       categories: categories.filter((c) => !c.is_hidden),
       contractors: contractors.filter((c) => c.is_active),
+      shops: v2 ? shops.filter((s) => s.is_active) : [],
     });
     setHeard(text);
     setF((p) => ({
@@ -124,12 +148,18 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
       paidTo: d.paidTo ?? p.paidTo,
       note: p.note ? p.note : text,
       transcript: text,
+      shopId: d.shopId ?? p.shopId,
+      onCredit: d.onCredit ?? p.onCredit,
+      quantity: d.quantity !== undefined ? String(d.quantity) : p.quantity,
+      unit: d.unit ?? p.unit,
+      rate: d.rate !== undefined ? String(d.rate) : p.rate,
     }));
+    if (d.quantity || d.rate) setShowQty(true);
     const miss = new Set<keyof FormState>();
     if (d.amount === undefined) miss.add("amount");
     if (!d.categoryId) miss.add("categoryId");
     if (!d.date) miss.add("date");
-    if (!d.paymentMode) miss.add("paymentMode");
+    if (!d.paymentMode && !d.onCredit) miss.add("paymentMode");
     setMissing(miss);
   }, voiceLang === "te" ? "te-IN" : "en-IN");
 
@@ -166,20 +196,58 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
       return;
     }
     setBusy(true);
+    const shop = shops.find((s) => s.id === f.shopId);
+    const qty = Number(f.quantity) || null;
+    const rate = Number(f.rate) || null;
+    const total = Math.round(amountNum * 100) / 100;
+    const otherHouse = split ? projects.find((p) => p.project.id === split.projectId) : undefined;
+    const [myShare, otherShare] = otherHouse ? splitAmount(total, split!.percent) : [total, 0];
+    const splitGroup = otherHouse ? (existing?.split_group ?? crypto.randomUUID()) : (existing?.split_group ?? null);
     const input: ExpenseInput = {
       expense_date: f.date,
-      amount: Math.round(amountNum * 100) / 100,
+      amount: myShare,
       category_id: f.categoryId,
       contractor_id: f.contractorId || null,
       entry_type: f.contractorId ? (f.entryType === "expense" ? "advance" : f.entryType) : f.entryType,
-      paid_to: f.paidTo.trim() || null,
-      payment_mode: f.paymentMode || null,
+      paid_to: (shop && !f.contractorId ? shop.name : f.paidTo.trim()) || null,
+      payment_mode: f.onCredit && shop ? null : f.paymentMode || null,
       paid_by_user_id: f.paidBy || null,
       note: f.note.trim() || null,
       voice_transcript: f.transcript || null,
+      shop_id: f.contractorId ? null : f.shopId || null,
+      on_credit: Boolean(!f.contractorId && f.shopId && f.onCredit),
+      quantity: qty,
+      unit: qty ? f.unit.trim() || null : null,
+      rate: qty ? rate : null,
+      split_group: splitGroup,
+      split_total: otherHouse ? total : (existing?.split_total ?? null),
     };
     try {
-      const saved = await saveExpense(project.id, input, existing?.id);
+      const saved = await saveExpense(project.id, input, existing?.id, v2);
+      if (otherHouse) {
+        // The other building's share goes in as its own entry, under the category with the same name there.
+        const theirCats = await loadCategoriesFor(otherHouse.project.id);
+        const catName = categories.find((c) => c.id === f.categoryId)?.name ?? "Miscellaneous";
+        const theirCat = matchCategoryByName(catName, theirCats);
+        if (theirCat) {
+          await saveExpense(
+            otherHouse.project.id,
+            {
+              ...input,
+              amount: otherShare,
+              category_id: theirCat.id,
+              contractor_id: null,
+              entry_type: "expense",
+              shop_id: null,
+              on_credit: false,
+              quantity: qty ? Math.round((qty * (100 - split!.percent)) / 100 * 1000) / 1000 : null,
+              note: [`${t("Split from {house}", { house: project.name })}`, input.note].filter(Boolean).join(" · "),
+            },
+            undefined,
+            v2,
+          );
+        }
+      }
       localStorage.setItem(LAST_KEY, JSON.stringify({ categoryId: f.categoryId, paymentMode: f.paymentMode, paidBy: f.paidBy }));
       let photoFailed = false;
       for (const file of files) {
@@ -376,6 +444,119 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
           </Field>
         )}
 
+        {v2 && !f.contractorId && (
+          <div className="space-y-2">
+            <Field label={t("Shop (optional)")}>
+              <Select
+                value={newShopName !== null ? "__new" : f.shopId}
+                onChange={(e) => {
+                  if (e.target.value === "__new") {
+                    setNewShopName("");
+                    return;
+                  }
+                  setNewShopName(null);
+                  set("shopId", e.target.value);
+                  if (!e.target.value) set("onCredit", false);
+                  const sh = shops.find((x) => x.id === e.target.value);
+                  if (sh?.category_id && !f.categoryId) set("categoryId", sh.category_id);
+                }}
+              >
+                <option value="">{t("No shop")}</option>
+                {shops
+                  .filter((x) => x.is_active || x.id === f.shopId)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                <option value="__new">{t("+ New shop…")}</option>
+              </Select>
+            </Field>
+            {newShopName !== null && (
+              <div className="flex gap-2">
+                <Input autoFocus value={newShopName} onChange={(e) => setNewShopName(e.target.value)} placeholder={t("Shop name, e.g. Sri Sai Hardware")} />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!newShopName.trim()}
+                  onClick={async () => {
+                    try {
+                      const sh = await saveShop(project.id, { name: newShopName.trim(), category_id: f.categoryId || null });
+                      await reload();
+                      setNewShopName(null);
+                      set("shopId", sh.id);
+                    } catch (err) {
+                      setError((err as Error).message);
+                    }
+                  }}
+                >
+                  {t("Add")}
+                </Button>
+              </div>
+            )}
+            {f.shopId && (
+              <label className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px]">
+                <input type="checkbox" checked={f.onCredit} onChange={(e) => set("onCredit", e.target.checked)} className="h-5 w-5 accent-[var(--color-brand)]" />
+                <span>
+                  <span className="font-medium">{t("Bought on credit (pay later)")}</span>
+                  <span className="block text-xs text-ink-soft">{t("Adds to what you owe this shop. Record payments on the shop's page.")}</span>
+                </span>
+              </label>
+            )}
+          </div>
+        )}
+
+        {v2 && (
+          <div>
+            {!showQty ? (
+              <button type="button" onClick={() => setShowQty(true)} className="text-sm font-medium text-brand">
+                {t("+ Quantity × rate (e.g. 50 bags × ₹380)")}
+              </button>
+            ) : (
+              <div className="rounded-xl border border-line bg-surface p-3">
+                <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t("Quantity × rate")}</span>
+                <div className="grid grid-cols-[1fr_1fr_1.2fr] gap-2">
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    aria-label={t("Quantity")}
+                    placeholder={t("Qty")}
+                    value={f.quantity}
+                    onChange={(e) => {
+                      set("quantity", e.target.value);
+                      const prod = Number(e.target.value) * Number(f.rate);
+                      if (prod > 0) set("amount", String(Math.round(prod * 100) / 100));
+                    }}
+                  />
+                  <Input list="unit-list" aria-label={t("Unit")} placeholder={t("Unit")} value={f.unit} onChange={(e) => set("unit", e.target.value)} />
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="any"
+                    aria-label={t("Rate (₹ per unit)")}
+                    placeholder={t("₹ rate")}
+                    value={f.rate}
+                    onChange={(e) => {
+                      set("rate", e.target.value);
+                      const prod = Number(f.quantity) * Number(e.target.value);
+                      if (prod > 0) set("amount", String(Math.round(prod * 100) / 100));
+                    }}
+                  />
+                </div>
+                <datalist id="unit-list">
+                  {UNITS.map((u) => (
+                    <option key={u} value={u} />
+                  ))}
+                </datalist>
+                <p className="mt-1.5 text-xs text-ink-soft">{t("The amount above is filled in for you. Change it if transport or loading was extra.")}</p>
+              </div>
+            )}
+          </div>
+        )}
+
         <div>
           <span className="mb-1.5 block text-[13px] font-medium text-ink-soft">{t("Type")}</span>
           <div className="flex flex-wrap gap-2">
@@ -389,6 +570,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
           </div>
         </div>
 
+        {!(f.onCredit && f.shopId && !f.contractorId) && (
         <div>
           <span className={cx("mb-1.5 block text-[13px] font-medium", missing.has("paymentMode") ? "text-amber-700 dark:text-amber-400" : "text-ink-soft")}>
             {t("Payment mode")}
@@ -401,8 +583,9 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
             ))}
           </div>
         </div>
+        )}
 
-        {!f.contractorId && (
+        {!f.contractorId && !f.shopId && (
           <Field label={t("Paid to (shop or person)")}>
             <Input list="paid-to-list" value={f.paidTo} onChange={(e) => set("paidTo", e.target.value)} placeholder={t("e.g. Lakshmi Cement Traders")} autoComplete="off" />
             <datalist id="paid-to-list">
@@ -423,6 +606,61 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
               ))}
             </Select>
           </Field>
+        )}
+
+        {v2 && !existing && !f.contractorId && writableOtherHouses.length > 0 && (
+          <div className="rounded-xl border border-line bg-surface p-3">
+            <label className="flex items-center gap-3 text-[15px]">
+              <input
+                type="checkbox"
+                checked={Boolean(split)}
+                onChange={(e) => setSplit(e.target.checked ? { projectId: writableOtherHouses[0].project.id, percent: 50 } : null)}
+                className="h-5 w-5 accent-[var(--color-brand)]"
+              />
+              <span className="font-medium">{t("Split this bill with another house")}</span>
+            </label>
+            {split && (
+              <div className="mt-3 space-y-2">
+                {writableOtherHouses.length > 1 && (
+                  <Select value={split.projectId} onChange={(e) => setSplit({ ...split, projectId: e.target.value })}>
+                    {writableOtherHouses.map((p) => (
+                      <option key={p.project.id} value={p.project.id}>
+                        {p.project.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  {[50, 60, 70].map((pc) => (
+                    <Chip key={pc} active={split.percent === pc} onClick={() => setSplit({ ...split, percent: pc })}>
+                      {pc} / {100 - pc}
+                    </Chip>
+                  ))}
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={99}
+                    aria-label={t("This house's share (%)")}
+                    value={split.percent}
+                    onChange={(e) => setSplit({ ...split, percent: Math.min(99, Math.max(1, Number(e.target.value) || 50)) })}
+                    className="w-20"
+                  />
+                  <span className="text-ink-soft">%</span>
+                </div>
+                {amountNum > 0 && (
+                  <p className="text-sm">
+                    {t("{a} for {h1}, {b} for {h2}", {
+                      a: formatINR(splitAmount(amountNum, split.percent)[0]),
+                      h1: project.name,
+                      b: formatINR(splitAmount(amountNum, split.percent)[1]),
+                      h2: projects.find((p) => p.project.id === split.projectId)?.project.name ?? "",
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         <Field label={t("Note")}>
@@ -459,6 +697,9 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         </div>
       </fieldset>
 
+      {existing?.split_group && existing.split_total && (
+        <p className="mt-4 text-sm text-ink-soft">{t("Part of a split bill: total {amount}", { amount: formatINR(existing.split_total) })}</p>
+      )}
       {existing && (
         <p className="mt-4 text-xs text-ink-faint">
           {t("Added by {name} on {when}", { name: t(store.nameOf(existing.created_by)), when: new Date(existing.created_at).toLocaleString("en-IN") })}

@@ -43,7 +43,7 @@ const PHRASES: [string, string][] = [
   ["రూపాయలు", " rs "], ["రూపాయిలు", " rs "], ["రూపాయల", " rs "], ["రూపాయి", " rs "],
 
   // trades and materials
-  ["మేస్త్రీ", " mason "], ["మేస్త్రి", " mason "], ["మేసన్", " mason "], ["తాపీ", " mason "], ["కూలీలు", " labour "], ["కూలీ", " labour "], ["కూలి", " labour "], ["సెంట్రింగ్", " centering "],
+  ["మేస్త్రీ", " mason "], ["మేస్త్రి", " mason "], ["మేసన్", " mason "], ["తాపీ", " mason "], ["కూలీలు", " labour "], ["కూలీ", " labour "], ["కూలి", " labour "], ["సెంట్రింగ్", " centring "],
   ["ప్లంబర్", " plumber "], ["ప్లంబింగ్", " plumbing "], ["పైపులు", " pipes "], ["పైప్", " pipe "],
   ["కార్పెంటర్", " carpenter "], ["వడ్రంగి", " carpenter "], ["తలుపులు", " doors "], ["కిటికీలు", " windows "], ["చెక్క", " wood "],
   ["ఎలక్ట్రీషియన్", " electrician "], ["ఎలక్ట్రిషియన్", " electrician "], ["ఎలక్ట్రికల్", " electrical "], ["కరెంటు", " electric "], ["కరెంట్", " electric "], ["వైరింగ్", " wiring "], ["వైర్లు", " wires "],
@@ -66,6 +66,18 @@ const PHRASES: [string, string][] = [
   ["క్యాష్", " cash "], ["క్యాషు", " cash "], ["నగదు", " cash "],
   ["చెక్కు", " cheque "], ["చెక్", " cheque "],
   ["నెఫ్ట్", " neft "], ["బ్యాంకు", " bank "], ["బ్యాంక్", " bank "], ["అకౌంట్", " account transfer "], ["ట్రాన్స్ఫర్", " transfer "], ["ట్రాన్స్‌ఫర్", " transfer "],
+
+  // quantity, rate, credit, Hyderabad site words
+  ["బస్తాలు", " bags "], ["బస్తాల", " bags "], ["బస్తా", " bag "], ["బ్యాగులు", " bags "],
+  ["కిలోలు", " kg "], ["కిలో", " kg "], ["టన్నులు", " tons "], ["టన్ను", " ton "], ["లోడ్లు", " loads "], ["లోడు", " load "], ["లోడ్", " load "],
+  ["ట్రిప్పులు", " trips "], ["ట్రిప్", " trip "], ["ట్యాంకర్లు", " tankers "], ["ట్యాంకర్", " tanker "],
+  ["చొప్పున", " each "], ["రేటు", " rate "], ["రేట్", " rate "], ["ఒక్కొక్కటి", " each "], ["ఒక్కోటి", " each "],
+  ["అరువుగా", " on credit "], ["అరువు", " on credit "], ["ఉద్దెరగా", " on credit "], ["ఉద్దెర", " on credit "], ["అప్పుగా", " on credit "], ["అప్పు", " on credit "], ["క్రెడిట్", " credit "], ["తర్వాత ఇస్తాను", " pay later "],
+  ["బోర్వెల్", " borewell "], ["బోరు", " borewell "], ["బోర్", " borewell "],
+  ["పర్మిషన్", " permission "], ["అనుమతి", " permission "], ["జీహెచ్ఎంసీ", " ghmc "], ["హెచ్ఎండీఏ", " hmda "], ["ఫీజు", " fee "],
+  ["కనెక్షన్", " connection "], ["మీటర్", " meter "],
+  ["ఆర్కిటెక్ట్", " architect "], ["ఇంజనీర్", " engineer "], ["డ్రాయింగ్", " drawing "],
+  ["షట్టరింగ్", " shuttering "],
 
   // verbs
   ["ఇచ్చాను", " paid "], ["ఇచ్చాం", " paid "], ["ఇచ్చా", " paid "], ["కట్టాను", " paid "], ["చెల్లించాను", " paid "], ["పే చేశాను", " paid "],

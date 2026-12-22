@@ -128,3 +128,33 @@ describe("parsePaidTo from purchases", () => {
     expect(d.amount).toBe(21500);
   });
 });
+
+describe("quantity, rate, credit, shops and new categories", () => {
+  const cats = [...categories, { id: "labour", name: "Daily labour" }, { id: "bore", name: "Borewell and water tanker" }, { id: "perm", name: "Permissions and fees" }, { id: "cent", name: "Centring" }];
+  const shops = [{ id: "s-lak", name: "Lakshmi Traders", category_id: "cement" }];
+  const p = (t: string) => parseVoice(t, { categories: cats, contractors, shops, today });
+
+  it("50 bags at 380 -> ₹19,000", () => {
+    expect(p("bought 50 bags cement at 380 each")).toMatchObject({ quantity: 50, unit: "bags", rate: 380, amount: 19000, categoryId: "cement" });
+  });
+  it("rate per unit phrasing", () => {
+    expect(p("2 loads sand 9500 per load")).toMatchObject({ quantity: 2, unit: "loads", rate: 9500, amount: 19000, categoryId: "sand" });
+  });
+  it("keeps a spoken total when it is larger (e.g. with transport)", () => {
+    expect(p("50 bags cement at 380 total 19500").amount).toBe(19500);
+  });
+  it("credit purchase from a known shop", () => {
+    expect(p("took 100 bags cement from Lakshmi Traders on credit at 375")).toMatchObject({ shopId: "s-lak", onCredit: true, amount: 37500, quantity: 100 });
+  });
+  it("new Hyderabad categories", () => {
+    expect(p("paid 6000 for water tanker").categoryId).toBe("bore");
+    expect(p("GHMC permission fee 25000").categoryId).toBe("perm");
+    expect(p("daily labour 4 people 3200 cash").categoryId).toBe("labour");
+    expect(p("centering material rent 15000").categoryId).toBe("cent");
+    expect(p("paid mason 5000").categoryId).toBe("mason");
+  });
+  it("Telugu bags, rate and credit", () => {
+    const d = p("లక్ష్మీ ట్రేడర్స్ దగ్గర యాభై బస్తాలు సిమెంట్ 380 చొప్పున అప్పుగా");
+    expect(d).toMatchObject({ quantity: 50, unit: "bags", rate: 380, amount: 19000, onCredit: true, categoryId: "cement" });
+  });
+});
