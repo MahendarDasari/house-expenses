@@ -30,6 +30,10 @@ export function Entries({ params }: { params: URLSearchParams }) {
     if (params.get("month") === "this") {
       const k = monthKey(new Date());
       f.from = `${k}-01`;
+    } else if (/^\d{4}-\d{2}$/.test(params.get("month") ?? "")) {
+      const [y, m] = params.get("month")!.split("-").map(Number);
+      f.from = `${params.get("month")}-01`;
+      f.to = `${params.get("month")}-${new Date(y, m, 0).getDate()}`;
     }
     return f;
   }, [params]);

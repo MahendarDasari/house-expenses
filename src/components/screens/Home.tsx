@@ -57,14 +57,19 @@ export function Home() {
             <h1 className="truncate text-xl font-bold">{project.name}</h1>
           )}
         </div>
-        {canWrite && (
-          <button
-            onClick={() => go("/add", { voice: "1" })}
-            className="flex items-center gap-1.5 rounded-full bg-brand/10 px-3.5 py-2 text-sm font-semibold text-brand-dark dark:text-brand-light"
-          >
-            <Icon name="mic" className="h-4 w-4" /> {t("Speak an entry")}
+        <div className="flex shrink-0 items-center gap-1">
+          {canWrite && (
+            <button
+              onClick={() => go("/add", { voice: "1" })}
+              className="flex items-center gap-1.5 rounded-full bg-brand/10 px-3.5 py-2 text-sm font-semibold text-brand-dark dark:text-brand-light"
+            >
+              <Icon name="mic" className="h-4 w-4" /> {t("Speak an entry")}
+            </button>
+          )}
+          <button onClick={() => go("/settings")} aria-label={t("Settings")} className="-mr-2 rounded-full p-2.5 text-ink-soft hover:bg-muted">
+            <Icon name="settings" className="h-6 w-6" />
           </button>
-        )}
+        </div>
       </div>
 
       <Card className="bg-gradient-to-br from-surface to-muted">
@@ -110,7 +115,7 @@ export function Home() {
         )}
       </div>
 
-      <SectionTitle>{t("By category")}</SectionTitle>
+      <SectionTitle action={<button onClick={() => go("/dashboard")} className="text-sm font-medium text-brand">{t("Dashboard")}</button>}>{t("By category")}</SectionTitle>
       {stats.cats.length === 0 ? (
         <Empty title={t("No entries yet")}>{t("Tap + below to add the first expense, or tap Speak and say it.")}</Empty>
       ) : (
