@@ -45,6 +45,8 @@ New features sometimes need a database change. Each one is a file in `supabase/m
 
 - `002_site_features.sql`: shops and credit, payment stages, per sq ft contracts, quantity × rate, split bills, and six more categories (borewell, permissions, connections, daily labour, centring, architect).
 
+- `003_dashboard.sql`: construction phases and material counts for the Dashboard. Run 002 first.
+
 `supabase/schema.sql` already includes every migration, so a brand-new project only needs that file.
 
 ## First use
@@ -58,13 +60,21 @@ Voice examples: "Today paid mason Ramesh five thousand advance by UPI", "Yesterd
 
 **Telugu.** Settings → Language switches every screen between English and తెలుగు. On the add screen, *Voice language* picks Telugu or English speech. Telugu examples: "ఈరోజు మేస్త్రి రమేష్‌కి ఐదు వేలు అడ్వాన్స్ యూపీఐ లో ఇచ్చాను", "నిన్న లక్ష్మీ ట్రేడర్స్ దగ్గర సిమెంట్ ఇరవై వేలు నగదు", "15వ తేదీ సురేష్ కి ఫైనల్ పేమెంట్ ముప్పై వేలు ఫోన్ పే". Mixed Telugu and English works too. Names typed in English (Ramesh) match names spoken in Telugu (రమేష్). The Telugu keyword list lives in `src/lib/telugu.ts`.
 
+## Dashboard
+The **Dashboard** tab answers four questions: where the money went (by month, category, material vs work), what each construction phase costs against its estimate, how much money and material the coming months need, and what is left on site. Settings moved to the gear on Home.
+
+- **Phases:** the owner picks the current phase, start date, built-up area and budget once. Entries join the phase that was running on their date; an entry can be moved to another phase by hand. Tap **This phase is finished** when a phase ends. A late phase pushes the later ones.
+- **Estimates:** phase shares and material quantities start from published rules of thumb for Indian RCC houses (see the comments in `src/lib/analytics.ts`) and can be overridden per phase. They are for planning, not for ordering.
+- **Stock:** record purchases with a quantity, then tap **Count now** about once a week. Daily use comes from the difference between counts.
+
 ## Who can do what
 | | Owner | Member | Viewer |
 |---|---|---|---|
 | See everything, export | ✓ | ✓ | ✓ |
 | Add entries, edit/delete own | ✓ | ✓ | |
 | Edit/delete anyone's entry, restore deleted | ✓ | | |
-| Budget, categories, contractors, members | ✓ | | |
+| Count material on site | ✓ | ✓ | |
+| Budget, phases, categories, contractors, members | ✓ | | |
 
 These rules are enforced in the database (row-level security), not only in the screens.
 
@@ -77,7 +87,7 @@ npm test                     # unit tests: voice parser, totals, formatting
 npm run lint && npm run build
 ```
 
-Code map: `src/lib/voice-parse.ts` (speech → fields), `src/lib/totals.ts` (balances, budget), `src/lib/data.ts` (Supabase calls), `src/components/screens/*` (the five screens), `supabase/schema.sql` (tables, access rules, storage).
+Code map: `src/lib/voice-parse.ts` (speech → fields), `src/lib/totals.ts` (balances, budget), `src/lib/analytics.ts` (dashboard maths), `src/lib/data.ts` (Supabase calls), `src/components/screens/*` (the five screens), `supabase/schema.sql` (tables, access rules, storage).
 
 ## Free-tier limits that matter
 Supabase Free: 500 MB database (years of entries ≈ 10 MB), 1 GB file storage (≈ 3,000+ compressed receipt photos; photos are shrunk to ~300 KB on the phone before upload). Vercel Hobby: personal, non-commercial use, which a family app is.

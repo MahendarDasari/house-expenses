@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 import { compressImage } from "./image";
-import type { Attachment, Category, Contractor, ContractorStage, Expense, Member, Profile, Project, Shop, ShopPayment } from "./types";
+import type { Attachment, Category, Contractor, ContractorStage, Expense, Member, Phase, Profile, Project, Shop, ShopPayment, StockCount } from "./types";
 
 export interface ProjectData {
   project: Project;
@@ -14,10 +14,16 @@ export interface ProjectData {
   stages: ContractorStage[];
   /** False until supabase/migrations/002_site_features.sql has been run; new features stay hidden. */
   v2: boolean;
+  phases: Phase[];
+  stockCounts: StockCount[];
+  /** False until supabase/migrations/003_dashboard.sql has been run. */
+  v3: boolean;
 }
 
 /** Columns added by update 2. Left out of writes until the database has them. */
 const V2_EXPENSE_KEYS = ["shop_id", "on_credit", "quantity", "unit", "rate", "split_group", "split_total"] as const;
+/** Columns added by update 3. */
+const V3_EXPENSE_KEYS = ["phase_id"] as const;
 const V2_CONTRACTOR_KEYS = ["rate_type", "rate", "quantity", "unit"] as const;
 
 function stripKeys<T extends object>(o: T, keys: readonly string[]): T {
@@ -26,7 +32,7 @@ function stripKeys<T extends object>(o: T, keys: readonly string[]): T {
   return c as T;
 }
 
-/** Reads a table that only exists after update 2; reports whether it exists. */
+/** Reads a table added by a later database update; reports whether it exists. */
 async function optionalTable<T>(q: PromiseLike<{ data: T[] | null; error: { message: string; code?: string } | null }>): Promise<{ rows: T[]; ok: boolean }> {
   const res = await q;
   if (res.error) {
@@ -87,7 +93,7 @@ export async function loadMyProjects(): Promise<{ project: Project; role: Member
 
 export async function loadProjectData(projectId: string): Promise<ProjectData> {
   const db = supabase();
-  const [project, members, categories, contractors, expenses, shops, shopPayments, stages] = await Promise.all([
+  const [project, members, categories, contractors, expenses, shops, shopPayments, stages, phases, stockCounts] = await Promise.all([
     db.from("projects").select("*").eq("id", projectId).single().then(check),
     db.from("project_members").select("*").eq("project_id", projectId).order("created_at").then(check),
     db.from("categories").select("*").eq("project_id", projectId).order("sort_order").order("name").then(check),
@@ -96,13 +102,19 @@ export async function loadProjectData(projectId: string): Promise<ProjectData> {
     optionalTable<Shop>(db.from("shops").select("*").eq("project_id", projectId).order("name")),
     optionalTable<ShopPayment>(db.from("shop_payments").select("*").eq("project_id", projectId).order("payment_date", { ascending: false })),
     optionalTable<ContractorStage>(db.from("contractor_stages").select("*").eq("project_id", projectId).order("sort_order")),
+    optionalTable<Phase>(db.from("phases").select("*").eq("project_id", projectId).order("sort_order")),
+    optionalTable<StockCount>(db.from("stock_counts").select("*").eq("project_id", projectId).order("created_at")),
   ]);
   const userIds = (members as Member[]).map((m) => m.user_id).filter(Boolean) as string[];
   const profiles = userIds.length
     ? (check(await db.from("profiles").select("*").in("id", userIds)) as Profile[])
     : [];
   return {
-    project: { ...(project as Project), total_budget: num((project as Project).total_budget) },
+    project: {
+      ...(project as Project),
+      total_budget: num((project as Project).total_budget),
+      built_up_area: num((project as Project).built_up_area),
+    },
     members: members as Member[],
     profiles,
     categories: categories as Category[],
@@ -118,6 +130,9 @@ export async function loadProjectData(projectId: string): Promise<ProjectData> {
     shopPayments: shopPayments.rows.map((x) => ({ ...x, amount: Number(x.amount) })),
     stages: stages.rows.map((x) => ({ ...x, amount: Number(x.amount) })),
     v2: shops.ok && shopPayments.ok && stages.ok,
+    phases: phases.rows.map((x) => ({ ...x, share_pct: Number(x.share_pct), budget: num(x.budget) })),
+    stockCounts: stockCounts.rows.map((x) => ({ ...x, quantity_left: Number(x.quantity_left) })),
+    v3: phases.ok && stockCounts.ok,
   };
 }
 
@@ -138,11 +153,12 @@ export type ExpenseInput = Pick<
   | "note"
   | "voice_transcript"
 > &
-  Partial<Pick<Expense, (typeof V2_EXPENSE_KEYS)[number]>>;
+  Partial<Pick<Expense, (typeof V2_EXPENSE_KEYS)[number] | (typeof V3_EXPENSE_KEYS)[number]>>;
 
-export async function saveExpense(projectId: string, input: ExpenseInput, id?: string, v2 = true): Promise<Expense> {
+export async function saveExpense(projectId: string, input: ExpenseInput, id?: string, v2 = true, v3 = true): Promise<Expense> {
   const db = supabase();
   if (!v2) input = stripKeys(input, V2_EXPENSE_KEYS);
+  if (!v3) input = stripKeys(input, V3_EXPENSE_KEYS);
   if (id) {
     return check(await db.from("expenses").update(input).eq("id", id).select().single()) as Expense;
   }
@@ -224,7 +240,7 @@ export async function deleteAttachment(a: Attachment): Promise<void> {
 
 // ---- owner-only admin ----
 
-export async function updateProject(id: string, patch: Partial<Pick<Project, "name" | "total_budget">>): Promise<void> {
+export async function updateProject(id: string, patch: Partial<Pick<Project, "name" | "total_budget" | "start_date" | "built_up_area">>): Promise<void> {
   check(await supabase().from("projects").update(patch).eq("id", id).select());
 }
 
@@ -317,4 +333,27 @@ export function matchCategoryByName(name: string, categories: Category[]): Categ
     categories.find((c) => c.name.toLowerCase() === "miscellaneous") ??
     categories[0]
   );
+}
+
+// ---- update 3: phases and stock counts ----
+
+export type PhaseInput = Omit<Phase, "id" | "project_id">;
+
+/** Creates or updates every phase in one request, matched on (project, kind). */
+export async function savePhases(projectId: string, phases: PhaseInput[]): Promise<void> {
+  check(
+    await supabase()
+      .from("phases")
+      .upsert(phases.map((p) => ({ ...p, project_id: projectId })), { onConflict: "project_id,kind" })
+      .select(),
+  );
+}
+
+export async function setPhaseDone(id: string, doneOn: string | null): Promise<void> {
+  check(await supabase().from("phases").update({ done_on: doneOn }).eq("id", id).select());
+}
+
+export async function saveStockCount(projectId: string, c: Pick<StockCount, "category_id" | "unit" | "quantity_left" | "count_date">): Promise<void> {
+  const { data: auth } = await supabase().auth.getUser();
+  check(await supabase().from("stock_counts").insert({ ...c, project_id: projectId, created_by: auth.user?.id }).select());
 }

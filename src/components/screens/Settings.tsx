@@ -7,25 +7,28 @@ import { live } from "@/lib/totals";
 import { supabase } from "@/lib/supabase";
 import type { Category } from "@/lib/types";
 import { useStore } from "../store";
+import { back } from "../router";
 import { Badge, Button, Card, Field, Header, Icon, Input, Money, SectionTitle, Select } from "../ui";
 import { LanguageSwitch, useI18n } from "@/lib/i18n";
 import { InstallCard } from "../InstallApp";
+import { DashboardUpdateNotice } from "./DashboardUpdateNotice";
 
 export function Settings() {
   const store = useStore();
-  const { project, isOwner, user, profiles, expenses, categories, contractors, shops, v2 } = store;
+  const { project, isOwner, user, profiles, expenses, categories, contractors, shops, v2, v3 } = store;
   const me = profiles.find((p) => p.id === user.id);
   const { t } = useI18n();
 
   return (
     <div>
-      <Header title={t("Settings")} />
+      <Header title={t("Settings")} onBack={() => back("/")} />
       {isOwner && !v2 && (
         <div className="mb-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
           <p className="font-semibold">{t("One-time database update needed")}</p>
           <p className="mt-1">{t("Shop credit, stage payments, quantity × rate and split bills appear after you run supabase/migrations/002_site_features.sql in Supabase (SQL Editor → New query → paste → Run). Everything else keeps working.")}</p>
         </div>
       )}
+      {isOwner && !v3 && <DashboardUpdateNotice />}
       <SectionTitle>{t("Language")}</SectionTitle>
       <LanguageSwitch />
       <InstallCard />

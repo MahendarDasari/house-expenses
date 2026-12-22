@@ -19,6 +19,7 @@ import {
 } from "@/lib/data";
 import { ENTRY_TYPE_LABEL, PAYMENT_MODE_LABEL, UNITS, type Attachment, type EntryType, type PaymentMode } from "@/lib/types";
 import { splitAmount } from "@/lib/totals";
+import { phaseOnDate } from "@/lib/analytics";
 import { useStore } from "../store";
 import { back, go } from "../router";
 import { useSpeech } from "../useSpeech";
@@ -41,6 +42,7 @@ interface FormState {
   quantity: string;
   unit: string;
   rate: string;
+  phaseId: string;
 }
 
 const LAST_KEY = "lastEntryDefaults";
@@ -57,7 +59,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
   const store = useStore();
   const { t, lang } = useI18n();
   const [voiceLang, setVoiceLang] = useState<Lang>(() => (typeof window !== "undefined" && (localStorage.getItem("voiceLang") as Lang)) || lang);
-  const { project, categories, contractors, expenses, members, profiles, user, canWrite, isOwner, reload, toast, shops, v2, projects } = store;
+  const { project, categories, contractors, expenses, members, profiles, user, canWrite, isOwner, reload, toast, shops, v2, projects, v3, phases } = store;
   const existing = id ? expenses.find((e) => e.id === id) : undefined;
   const readOnly = !canWrite || (existing && !isOwner && existing.created_by !== user.id);
 
@@ -79,6 +81,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
         quantity: existing.quantity != null ? String(existing.quantity) : "",
         unit: existing.unit ?? "",
         rate: existing.rate != null ? String(existing.rate) : "",
+        phaseId: existing.phase_id ?? "",
       };
     }
     const last = typeof window !== "undefined" ? lastDefaults() : {};
@@ -100,6 +103,7 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
       quantity: "",
       unit: "",
       rate: "",
+      phaseId: "",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing?.id]);
@@ -216,14 +220,15 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
       voice_transcript: f.transcript || null,
       shop_id: f.contractorId ? null : f.shopId || null,
       on_credit: Boolean(!f.contractorId && f.shopId && f.onCredit),
-      quantity: qty,
+      quantity: qty && otherHouse ? Math.round(qty * split!.percent * 10) / 1000 : qty,
       unit: qty ? f.unit.trim() || null : null,
       rate: qty ? rate : null,
       split_group: splitGroup,
       split_total: otherHouse ? total : (existing?.split_total ?? null),
+      phase_id: f.phaseId || null,
     };
     try {
-      const saved = await saveExpense(project.id, input, existing?.id, v2);
+      const saved = await saveExpense(project.id, input, existing?.id, v2, v3);
       if (otherHouse) {
         // The other building's share goes in as its own entry, under the category with the same name there.
         const theirCats = await loadCategoriesFor(otherHouse.project.id);
@@ -240,11 +245,13 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
               entry_type: "expense",
               shop_id: null,
               on_credit: false,
+              phase_id: null,
               quantity: qty ? Math.round((qty * (100 - split!.percent)) / 100 * 1000) / 1000 : null,
               note: [`${t("Split from {house}", { house: project.name })}`, input.note].filter(Boolean).join(" · "),
             },
             undefined,
             v2,
+            v3,
           );
         }
       }
@@ -661,6 +668,19 @@ export function EntryForm({ id, params }: { id?: string; params: URLSearchParams
               </div>
             )}
           </div>
+        )}
+
+        {v3 && phases.length > 0 && (
+          <Field label={t("Construction phase")}>
+            <Select value={f.phaseId} onChange={(e) => set("phaseId", e.target.value)}>
+              <option value="">{t("By date: {phase}", { phase: t(phaseOnDate(phases, f.date || toIsoDate(new Date()))?.name ?? "") })}</option>
+              {phases.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {t(p.name)}
+                </option>
+              ))}
+            </Select>
+          </Field>
         )}
 
         <Field label={t("Note")}>

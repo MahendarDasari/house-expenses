@@ -7,6 +7,9 @@ export interface Project {
   name: string;
   total_budget: number | null;
   currency: string;
+  // update 3 (optional until the migration is run)
+  start_date?: string | null;
+  built_up_area?: number | null;
 }
 
 export interface Member {
@@ -108,6 +111,32 @@ export interface Expense {
   rate?: number | null;
   split_group?: string | null;
   split_total?: number | null;
+  // update 3: set only when someone overrides the phase worked out from the date
+  phase_id?: string | null;
+}
+
+export interface Phase {
+  id: string;
+  project_id: string;
+  /** Stable key (foundation, structure ...) that links to typical material needs, even if renamed. */
+  kind: string;
+  name: string;
+  sort_order: number;
+  planned_days: number;
+  share_pct: number;
+  budget: number | null;
+  done_on: string | null;
+}
+
+export interface StockCount {
+  id: string;
+  project_id: string;
+  category_id: string;
+  unit: string;
+  quantity_left: number;
+  count_date: string;
+  created_by: string | null;
+  created_at: string;
 }
 
 export interface Attachment {

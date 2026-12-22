@@ -10,6 +10,8 @@ import { ContractorDetail } from "./screens/ContractorDetail";
 import { Settings } from "./screens/Settings";
 import { ShopDetail } from "./screens/ShopDetail";
 import { Rates } from "./screens/Rates";
+import { Dashboard } from "./screens/Dashboard";
+import { PhasePlan } from "./screens/PhasePlan";
 import { useI18n } from "@/lib/i18n";
 
 export function Shell() {
@@ -26,14 +28,16 @@ export function Shell() {
   else if (p.startsWith("/shop/")) screen = <ShopDetail key={p} id={p.slice(6)} />;
   else if (p === "/rates") screen = <Rates />;
   else if (p.startsWith("/contractor/")) screen = <ContractorDetail key={p} id={p.slice(12)} />;
+  else if (p === "/dashboard") screen = <Dashboard />;
+  else if (p === "/phases") screen = <PhasePlan />;
   else if (p === "/settings") screen = <Settings />;
   else screen = <Home />;
 
-  const tab = p === "/" || p === "" ? "home" : p.startsWith("/entr") ? "entries" : p.startsWith("/contractor") || p.startsWith("/shop") ? "contractors" : p === "/settings" ? "settings" : "";
+  const tab = p === "/" || p === "" ? "home" : p.startsWith("/entr") ? "entries" : p.startsWith("/contractor") || p.startsWith("/shop") ? "contractors" : p === "/dashboard" || p === "/phases" ? "dashboard" : "";
   const hideNav = p === "/add" || p.startsWith("/entry/");
 
   return (
-    <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-28">
+    <div className={cx("mx-auto min-h-dvh px-4 pb-28", p === "/dashboard" ? "max-w-5xl" : "max-w-3xl")}>
       {screen}
       {!hideNav && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
@@ -61,7 +65,7 @@ export function Shell() {
               )}
             </div>
             <NavItem icon="users" label={t("Contractors")} active={tab === "contractors"} onClick={() => go("/contractors")} />
-            <NavItem icon="settings" label={t("Settings")} active={tab === "settings"} onClick={() => go("/settings")} />
+            <NavItem icon="chart" label={t("Dashboard")} active={tab === "dashboard"} onClick={() => go("/dashboard")} />
           </div>
         </nav>
       )}
@@ -73,7 +77,7 @@ function NavItem({ icon, label, active, onClick }: { icon: string; label: string
   return (
     <button
       onClick={onClick}
-      className={cx("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand" : "text-ink-soft")}
+      className={cx("flex min-w-0 flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-brand" : "text-ink-soft")}
       aria-current={active ? "page" : undefined}
     >
       <Icon name={icon} className="h-6 w-6" />
