@@ -14,6 +14,7 @@ import {
   stillNeeded,
   stillToPay,
   stockLevels,
+  trimEmptyEnd,
   type ForecastMonth,
   type PhaseStat,
   type StockLevel,
@@ -47,10 +48,15 @@ export function Dashboard() {
   const d = useMemo(() => {
     const months = monthlySpend(expenses, today);
     const stats = v3 && phases.length ? phaseStats(phases, expenses, project.start_date ?? months[0]?.key.concat("-01") ?? today, project.total_budget, today) : [];
+    // Once every phase is finished, the graph covers the building work instead of running on to today.
+    const finished = stats.length > 0 && stats.every((s) => s.status === "done");
+    const chartMonths = finished ? trimEmptyEnd(months) : months;
     return {
       months,
+      finished,
+      chartMonths,
       budget: budgetStatus(project.total_budget, expenses),
-      average: averagePerMonth(months),
+      average: finished && chartMonths.length ? Math.round(chartMonths.reduce((s, m) => s + m.total, 0) / chartMonths.length) : averagePerMonth(months),
       owed: stillToPay(contractors, expenses, shops, shopPayments),
       stats,
       finalCost: likelyFinalCost(stats),
@@ -77,7 +83,7 @@ export function Dashboard() {
         <Tiles months={d.months} average={d.average} owed={d.owed} budget={d.budget} area={project.built_up_area ?? null} finalCost={d.finalCost} />
         <Highlights {...d} />
         <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
-          <Spending months={d.months} />
+          <Spending months={d.chartMonths} maxShown={d.finished ? MONTHS_SHOWN_FINISHED : MONTHS_SHOWN} />
           <div className="space-y-3">
             {v3 ? d.stats.length > 0 ? <Phases stats={d.stats} finalCost={d.finalCost} /> : <SetupPhases /> : isOwner && <DashboardUpdateNotice />}
           </div>
@@ -316,8 +322,10 @@ function Columns({ data, selected, onSelect, soft }: { data: { key: string; valu
 // ---- spend by month and category ----
 
 const MONTHS_SHOWN = 12;
+/** A finished house shows its whole build, which often runs past a year. */
+const MONTHS_SHOWN_FINISHED = 18;
 
-function Spending({ months }: { months: ReturnType<typeof monthlySpend> }) {
+function Spending({ months, maxShown }: { months: ReturnType<typeof monthlySpend>; maxShown: number }) {
   const { expenses, categories } = useStore();
   const { t } = useI18n();
   const monthName = useMonthName();
@@ -327,7 +335,7 @@ function Spending({ months }: { months: ReturnType<typeof monthlySpend> }) {
 
   const all = useMemo(() => live(expenses), [expenses]);
   const inCategory = categoryId ? all.filter((e) => e.category_id === categoryId) : all;
-  const shown = months.slice(-MONTHS_SHOWN);
+  const shown = months.slice(-maxShown);
   const data = shown.map((m) => ({ key: m.key, value: categoryId ? sum(inCategory.filter((e) => e.expense_date.startsWith(m.key))) : m.total }));
 
   const inMonth = month ? all.filter((e) => e.expense_date.startsWith(month)) : all;
@@ -343,7 +351,7 @@ function Spending({ months }: { months: ReturnType<typeof monthlySpend> }) {
   return (
     <Widget
       title={t("Spending by month")}
-      note={months.length > MONTHS_SHOWN ? t("Last 12 months. Tap a month to see where the money went.") : t("Tap a month to see where the money went.")}
+      note={months.length > maxShown && maxShown === MONTHS_SHOWN ? t("Last 12 months. Tap a month to see where the money went.") : t("Tap a month to see where the money went.")}
     >
       <Select aria-label={t("Category")} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="mb-3">
         <option value="">{t("All categories")}</option>

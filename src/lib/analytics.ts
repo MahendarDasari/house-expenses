@@ -45,6 +45,13 @@ export function monthlySpend(expenses: Expense[], todayIso: string): MonthTotal[
   return out;
 }
 
+/** Drops the empty months after the last spend, so a house finished long ago doesn't end in blank bars. */
+export function trimEmptyEnd(months: MonthTotal[]): MonthTotal[] {
+  let end = months.length;
+  while (end > 0 && months[end - 1].total === 0) end--;
+  return months.slice(0, end);
+}
+
 /** Average of finished months, so a half-done month doesn't pull it down. */
 export function averagePerMonth(months: MonthTotal[]): number {
   const full = months.length > 1 ? months.slice(0, -1) : months;
