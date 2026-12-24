@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   averagePerMonth, cashForecast, guessDoneDates, likelyFinalCost, materialNeeds, monthlySpend, ownQuantity, PHASE_TEMPLATES,
-  phaseOf, phaseStats, rateRise, spendByKind, spendByPerson, stillNeeded, stockLevels,
+  phaseOf, phaseStats, rateRise, spendByKind, spendByPerson, stillNeeded, stockLevels, trimEmptyEnd,
 } from "./analytics";
 import type { Category, Expense, Phase, StockCount } from "./types";
 
@@ -34,6 +34,11 @@ describe("monthly spend", () => {
     expect(m.map((x) => x.key)).toEqual(["2026-10", "2026-11", "2026-12", "2027-01"]);
     expect(averagePerMonth(m)).toBe(150);
     expect(averagePerMonth([])).toBe(0);
+  });
+  it("drops only the empty months after the last spend", () => {
+    const m = trimEmptyEnd(monthlySpend(list, "2027-06-10"));
+    expect(m.map((x) => x.key)).toEqual(["2026-10", "2026-11", "2026-12"]);
+    expect(trimEmptyEnd([])).toEqual([]);
   });
 });
 
