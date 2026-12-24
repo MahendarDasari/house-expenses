@@ -29,11 +29,21 @@
 }
 
 html {
+  /* Native controls (dropdown lists, date pickers, scrollbars) follow the theme too. */
+  color-scheme: light dark;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background: var(--color-page);
+  color: var(--color-ink);
+}
+
+/* Windows draws the open list on white when the select itself is see-through,
+   while its text keeps the select's colour. Set both so they always match. */
+option,
+optgroup {
+  background-color: var(--color-surface);
   color: var(--color-ink);
 }
 
