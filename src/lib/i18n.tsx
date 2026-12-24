@@ -15,6 +15,20 @@ const TE: Record<string, string> = {
   "Add by voice": "మాటతో జోడించు",
   Back: "వెనక్కి",
 
+  // account book
+  List: "జాబితా",
+  Book: "పుస్తకం",
+  "General account": "సాధారణ ఖాతా",
+  "Trades and materials": "పనులు, సరుకులు",
+  "Add an entry once. It then shows on every page it belongs to.": "ఖర్చును ఒక్కసారి రాస్తే చాలు. అది సంబంధించిన ప్రతి పేజీలో కనిపిస్తుంది.",
+  "Go to latest": "చివరి ఖర్చుకి వెళ్ళు",
+  "No.": "నం.",
+  Details: "వివరాలు",
+  Amount: "మొత్తం",
+  Total: "కూడిక",
+  "{qty} so far": "ఇప్పటివరకు {qty}",
+  "General no. {n}": "సాధారణ ఖాతా నం. {n}",
+
   // sign in / onboarding
   "House Expenses": "ఇంటి ఖర్చులు",
   "Every rupee spent on building the house, in one place.": "ఇల్లు కట్టడానికి పెట్టిన ప్రతి రూపాయి, ఒకే చోట.",

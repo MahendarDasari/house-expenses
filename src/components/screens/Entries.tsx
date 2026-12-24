@@ -7,6 +7,7 @@ import { downloadCsv, downloadXlsx, EXPENSE_HEADERS, expenseRows } from "@/lib/e
 import { ENTRY_TYPE_LABEL, PAYMENT_MODE_LABEL, type EntryType, type PaymentMode } from "@/lib/types";
 import { useStore } from "../store";
 import { Button, cx, Empty, Field, Header, Icon, Input, Money, Select } from "../ui";
+import { EntriesTabs } from "./Book";
 import { EntryRow } from "./EntryRow";
 import { useI18n } from "@/lib/i18n";
 
@@ -102,6 +103,7 @@ export function Entries({ params }: { params: URLSearchParams }) {
         }
       />
 
+      <EntriesTabs active="list" />
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />

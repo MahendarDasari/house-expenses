@@ -4,6 +4,7 @@ import { useStore } from "./store";
 import { cx, Icon } from "./ui";
 import { Home } from "./screens/Home";
 import { Entries } from "./screens/Entries";
+import { BookIndex, BookPage } from "./screens/Book";
 import { EntryForm } from "./screens/EntryForm";
 import { Contractors } from "./screens/Contractors";
 import { ContractorDetail } from "./screens/ContractorDetail";
@@ -24,6 +25,8 @@ export function Shell() {
   if (p === "/add") screen = <EntryForm key={route.params.toString()} params={route.params} />;
   else if (p.startsWith("/entry/")) screen = <EntryForm key={p} id={p.slice(7)} params={route.params} />;
   else if (p === "/entries") screen = <Entries params={route.params} />;
+  else if (p === "/book") screen = <BookIndex />;
+  else if (p.startsWith("/book/")) screen = <BookPage key={p} kind={p.split("/")[2]} id={p.split("/")[3] ?? ""} />;
   else if (p === "/contractors") screen = <Contractors tab={route.params.get("tab")} />;
   else if (p.startsWith("/shop/")) screen = <ShopDetail key={p} id={p.slice(6)} />;
   else if (p === "/rates") screen = <Rates />;
@@ -33,7 +36,7 @@ export function Shell() {
   else if (p === "/settings") screen = <Settings />;
   else screen = <Home />;
 
-  const tab = p === "/" || p === "" ? "home" : p.startsWith("/entr") ? "entries" : p.startsWith("/contractor") || p.startsWith("/shop") ? "contractors" : p === "/dashboard" || p === "/phases" ? "dashboard" : "";
+  const tab = p === "/" || p === "" ? "home" : p.startsWith("/entr") || p.startsWith("/book") ? "entries" : p.startsWith("/contractor") || p.startsWith("/shop") ? "contractors" : p === "/dashboard" || p === "/phases" ? "dashboard" : "";
   const hideNav = p === "/add" || p.startsWith("/entry/");
 
   return (
