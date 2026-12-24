@@ -12,7 +12,7 @@ export function EntryRow({ e, showDate, attachments = 0 }: { e: Expense; showDat
   const cat = t(categories.find((c) => c.id === e.category_id)?.name ?? "—");
   const con = e.contractor_id ? contractors.find((c) => c.id === e.contractor_id)?.name : undefined;
   const qty = e.quantity ? `${e.quantity} ${e.unit ?? ""} × ₹${Number(e.rate ?? 0).toLocaleString("en-IN")}` : null;
-  const who = [con ?? e.paid_to, qty].filter(Boolean).join(" · ") || e.note || "";
+  const who = [con ?? e.paid_to, qty, e.note].filter(Boolean).join(" · ");
   const payer = nameOf(e.paid_by_user_id);
   return (
     <button

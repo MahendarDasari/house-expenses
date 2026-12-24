@@ -301,7 +301,7 @@ const UNIT_ALIASES: [RegExp, string, number][] = [
 ];
 const NOT_GOODS = /^(days?|trips?|hours?)$/;
 
-function canonicalUnit(unit: string): { unit: string; factor: number } {
+export function canonicalUnit(unit: string): { unit: string; factor: number } {
   const u = unit.trim().toLowerCase();
   const hit = UNIT_ALIASES.find(([re]) => re.test(u));
   return hit ? { unit: hit[1], factor: hit[2] } : { unit: u, factor: 1 };
